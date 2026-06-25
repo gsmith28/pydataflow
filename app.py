@@ -625,6 +625,7 @@ class FlowApp:
                     w.destroy()
 
         cols = list(df.columns)
+        limit = min(200, len(df))
         frame = ttk.Frame(self._preview_frame)
         frame._is_tree_frame = True  # type: ignore
         frame.pack(fill="both", expand=True)
@@ -638,20 +639,19 @@ class FlowApp:
             tree.heading(col, text=col)
             tree.column(col, width=max(60, min(180, len(str(col)) * 9)), minwidth=40)
 
-        hs.pack(side="bottom", fill="x")
-        vs.pack(side="right", fill="y")
-        tree.pack(fill="both", expand=True)
-
-        limit = min(200, len(df))
-        for _, row in df.head(limit).iterrows():
-            tree.insert("", "end", values=[str(v) if v is not None else "" for v in row])
-
+        # Summary belongs to the tree frame so it is cleared on the next render.
         ttk.Label(
-            self._preview_frame,
+            frame,
             text=f"{label}  {len(df):,} rows × {len(df.columns)} cols  (showing {limit})",
             foreground=DIM_FG,
             font=("Segoe UI", 8),
         ).pack(side="bottom")
+        hs.pack(side="bottom", fill="x")
+        vs.pack(side="right", fill="y")
+        tree.pack(fill="both", expand=True)
+
+        for _, row in df.head(limit).iterrows():
+            tree.insert("", "end", values=[str(v) if v is not None else "" for v in row])
 
     def show_table_viewer(self, node: Node) -> None:
         if not node.result:
