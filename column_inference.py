@@ -1,26 +1,26 @@
 """
 Column inference for PyDataFlow.
 
-infer_columns(app, node, port_index) traces the graph upstream from a node
-to determine which column names are available at a given input port, without
-requiring a full pipeline execution.
+infer_columns(target_node_id, target_port, nodes, edges) traces the graph
+upstream from a node to determine which column names are available at a given
+input port, without requiring a full pipeline execution.
 
 For CSV/Excel import nodes it reads file headers directly.
 For other nodes it uses cached node.result if the pipeline has been run,
 or propagates column lists through pass-through tools (SelectColumns, etc.).
+
+A ``visited`` set is threaded through the recursion so a cycle in the
+edit-time graph (which the engine would reject, but the canvas allows while
+wiring) terminates instead of recursing forever.
 """
 
 from __future__ import annotations
 
 import os
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    pass
 
 
 def infer_columns(
-    target_node_id: str, target_port: str, nodes: list, edges: list, port: str = "data"
+    target_node_id: str, target_port: str, nodes: list, edges: list
 ) -> list[str]:
     """
     Trace upstream from (target_node_id, target_port) and return
@@ -32,11 +32,16 @@ def infer_columns(
         if edge.dst_node == target_node_id and edge.dst_port == target_port:
             src_node = nodes_by_id.get(edge.src_node)
             if src_node:
-                return _cols_from_node(src_node, edge.src_port, nodes, edges)
+                return _cols_from_node(src_node, edge.src_port, nodes_by_id, edges, set())
     return []
 
 
-def _cols_from_node(node, port: str, nodes: list, edges: list) -> list[str]:
+def _cols_from_node(node, port: str, nodes_by_id: dict, edges: list, visited: set) -> list[str]:
+    if node.id in visited:
+        return []
+    visited.add(node.id)
+
+
     from nodes import get_tool
 
     # 1. Live result
@@ -88,20 +93,19 @@ def _cols_from_node(node, port: str, nodes: list, edges: list) -> list[str]:
             if parsed:
                 return parsed
         # Fall through to its own upstream
-        return _trace_upstream(node, "data", nodes, edges)
+        return _trace_upstream(node, "data", nodes_by_id, edges, visited)
 
     # 5. For any other pass-through tool, trace upstream recursively
     if "data" in (tool.ins or []) and port == (tool.outs[0] if tool.outs else ""):
-        return _trace_upstream(node, "data", nodes, edges)
+        return _trace_upstream(node, "data", nodes_by_id, edges, visited)
 
     return []
 
 
-def _trace_upstream(node, in_port: str, nodes: list, edges: list) -> list[str]:
-    nodes_by_id = {n.id: n for n in nodes}
+def _trace_upstream(node, in_port: str, nodes_by_id: dict, edges: list, visited: set) -> list[str]:
     for edge in edges:
         if edge.dst_node == node.id and edge.dst_port == in_port:
             src = nodes_by_id.get(edge.src_node)
             if src:
-                return _cols_from_node(src, edge.src_port, nodes, edges)
+                return _cols_from_node(src, edge.src_port, nodes_by_id, edges, visited)
     return []
