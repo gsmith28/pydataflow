@@ -49,6 +49,14 @@ def save_project(path: str, nodes: list[Node], edges: list[Edge]) -> None:
 
 def load_project(path: str) -> tuple[list[Node], list[Edge]]:
     raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError("Not a valid PyDataFlow project file.")
+    version = raw.get("version", FORMAT_VERSION)
+    if not isinstance(version, int) or version > FORMAT_VERSION:
+        raise ValueError(
+            f"Project format v{version} is newer than this build supports "
+            f"(v{FORMAT_VERSION}). Update PyDataFlow to open it."
+        )
     nodes = [
         Node(
             kind=n["kind"],

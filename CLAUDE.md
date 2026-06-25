@@ -124,7 +124,7 @@ cannot be resized smaller than it.
 
 ### Column inference
 
-`column_inference.infer_columns(app, node, port_index)` traces the graph upstream from a node to return a list of available column names. For CSV/Excel imports it reads file headers without loading the data. For other nodes it uses cached `node.result` if available.
+`column_inference.infer_columns(target_node_id, target_port, nodes, edges)` traces the graph upstream from a node to return a list of available column names. For CSV/Excel imports it reads file headers without loading the data. For other nodes it uses cached `node.result` if available. A `visited` set threaded through the recursion makes edit-time cycles terminate safely.
 
 ---
 
