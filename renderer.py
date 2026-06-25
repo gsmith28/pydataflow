@@ -117,15 +117,14 @@ class Renderer:
         W = c.winfo_width() or 800
         H = c.winfo_height() or 600
         spacing = max(4, 40 * app.zoom)
-        x0 = app.pan_x % spacing
-        y0 = app.pan_y % spacing
-        x = x0
+        x = app.pan_x % spacing
         while x < W:
-            y = y0
-            while y < H:
-                c.create_rectangle(x, y, x + 1, y + 1, fill=GRID_COLOR, outline="")
-                y += spacing
+            c.create_line(x, 0, x, H, fill=GRID_COLOR)
             x += spacing
+        y = app.pan_y % spacing
+        while y < H:
+            c.create_line(0, y, W, y, fill=GRID_COLOR)
+            y += spacing
 
     # ── container ─────────────────────────────────────────────────────────
 
