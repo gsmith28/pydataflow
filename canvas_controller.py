@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import tkinter as tk
+import types
 from typing import TYPE_CHECKING
 
 from constants import (
@@ -91,6 +92,21 @@ class CanvasController:
     def reset_zoom(self) -> None:
         self.app.zoom = 1.0
         self.app.redraw()
+
+    def zoom_in(self) -> None:
+        self._zoom_center(1)
+
+    def zoom_out(self) -> None:
+        self._zoom_center(-1)
+
+    def _zoom_center(self, direction: int) -> None:
+        """Zoom toward the canvas centre — used by keyboard shortcuts that have
+        no pointer position to anchor on."""
+        app = self.app
+        cw = app.canvas.winfo_width() or 800
+        ch = app.canvas.winfo_height() or 600
+        evt = types.SimpleNamespace(x=cw / 2, y=ch / 2)
+        self.scroll_delta(evt, 120 if direction > 0 else -120)
 
     # ── Event binding ─────────────────────────────────────────────────────
     def bind_canvas(self) -> None:

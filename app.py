@@ -170,6 +170,7 @@ class FlowApp:
         top.add(props_outer, minsize=220, width=280)
 
         self.controller.bind_canvas()
+        self._bind_shortcuts()
 
         # Set horizontal sash positions once window dimensions are known
         self.root.bind("<Configure>", self._on_first_configure)
@@ -417,6 +418,77 @@ class FlowApp:
         self.selected_ids = set()
         self.selected_edge_ids = set()
         self.props_panel.clear()
+
+    # ── Keyboard shortcuts ───────────────────────────────────────────────────
+
+    # Widget classes that consume their own key events (typing); bare-key
+    # shortcuts defer to these so the user can edit param values freely.
+    _TEXT_CLASSES = frozenset(
+        {"Entry", "TEntry", "Text", "TCombobox", "Spinbox", "TSpinbox", "Listbox"}
+    )
+
+    def _typing_focus(self) -> bool:
+        """True when keyboard focus is inside a text-entry widget."""
+        w = self.root.focus_get()
+        if w is None:
+            return False
+        try:
+            return w.winfo_class() in self._TEXT_CLASSES
+        except Exception:
+            return False
+
+    def _bind_shortcuts(self) -> None:
+        r = self.root
+        # File / run — Ctrl-chords fire even while a field has focus.
+        r.bind("<Control-s>", lambda e: self._shortcut(self.save_project))
+        r.bind("<Control-S>", lambda e: self._shortcut(self.save_project_as))  # Ctrl+Shift+S
+        r.bind("<Control-o>", lambda e: self._shortcut(self.open_project))
+        r.bind("<Control-e>", lambda e: self._shortcut(self.export_python))
+        r.bind("<F5>", lambda e: self._shortcut(self.run_flow))
+        r.bind("<Control-r>", lambda e: self._shortcut(self.run_flow))
+        # View
+        r.bind("<Control-f>", lambda e: self._shortcut(self.controller.fit_view))
+        r.bind("<Control-0>", lambda e: self._shortcut(self.controller.reset_zoom))
+        for seq in ("<Control-equal>", "<Control-plus>", "<Control-KP_Add>"):
+            r.bind(seq, lambda e: self._shortcut(self.controller.zoom_in))
+        for seq in ("<Control-minus>", "<Control-KP_Subtract>"):
+            r.bind(seq, lambda e: self._shortcut(self.controller.zoom_out))
+        # Bare keys — guarded so they never hijack text editing.
+        r.bind("<Delete>", self._on_delete_key)
+        r.bind("<BackSpace>", self._on_delete_key)
+        r.bind("<Escape>", self._on_escape_key)
+
+    def _shortcut(self, fn) -> str:
+        """Run a toolbar action from a key binding and swallow the event."""
+        fn()
+        return "break"
+
+    def _on_delete_key(self, event):
+        if self._typing_focus():
+            return None
+        self._delete_selected()
+        return "break"
+
+    def _on_escape_key(self, event):
+        if self._typing_focus():
+            return None
+        if self.wire_start_node:
+            self.controller.reset_interaction()
+        self._deselect()
+        self.redraw()
+        return "break"
+
+    def _delete_selected(self) -> None:
+        """Delete every selected node and edge (Delete / BackSpace)."""
+        for nid in list(self.selected_ids):
+            node = self.nodes_by_id.get(nid)
+            if node:
+                self.delete_node(node)
+        if self.selected_edge_ids:
+            self.edges = [e for e in self.edges if e.id not in self.selected_edge_ids]
+            self.selected_edge_ids = set()
+            self.mark_dirty()
+            self.redraw()
 
     # ── Container ────────────────────────────────────────────────────────────
 
