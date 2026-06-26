@@ -30,6 +30,14 @@ PyDataFlow presents a node-based canvas (think Alteryx or Tableau Prep, but pure
 - **Export** the result as a self-contained `.py` script (`Export .py`)
 - **Save / load** pipelines as `.json` files
 
+### Productivity features
+
+- **Menu bar & shortcuts** — File / Edit / Run / View menus mirror the toolbar. Common actions are bound to keys: Ctrl+S / Ctrl+Shift+S (save / save as), Ctrl+O (open), Ctrl+E (export), F5 or Ctrl+R (run), Ctrl+F (fit), Ctrl+0 (1:1), Ctrl+± (zoom), Delete (remove selection), Escape (cancel wire / deselect). A focus guard keeps the bare keys quiet while you're typing in a field.
+- **Recent files** — File ▸ Open Recent reopens the last 8 projects.
+- **Search the palette** — type in the box above the tool palette to filter; matching categories expand automatically.
+- **On-node badges** — after a run, each node shows its output row count and execution time.
+- **Status bar** — the bottom strip tracks node / edge counts, zoom level, and how many nodes are selected.
+
 ---
 
 ## Tool catalogue (29 tools)

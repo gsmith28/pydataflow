@@ -75,17 +75,19 @@ generated script reproduces the test for the audit file.
 
 ## 5. Canvas and UX improvements
 
-- [ ] **Keyboard shortcuts** — Delete to remove selected node, Ctrl+Z/Y undo/redo, Ctrl+S save, Space to pan.
+- [~] **Keyboard shortcuts** — shipped: Delete/BackSpace (remove selection), Ctrl+S / Ctrl+Shift+S, Ctrl+O, Ctrl+E, F5 / Ctrl+R (run), Ctrl+F (fit), Ctrl+0 (1:1), Ctrl+± (zoom), Escape (cancel wire / deselect). A focus guard keeps the bare keys from firing while a text field is focused. Still pending: undo/redo (tracked below) and Space-to-pan.
 - [ ] **Multi-select** — Ctrl+click or drag-select a region; move or delete multiple nodes at once.
 - [ ] **Undo / redo** — command stack for node add/delete/move/connect. Currently every action is irreversible without "Open" reverting to saved state.
 - [ ] **Minimap** — small overview panel in the corner showing the full canvas with a viewport indicator.
 - [ ] **Auto-layout** — a "tidy layout" button that arranges nodes left-to-right in topological order.
 - [ ] **Edge labels** — show port names on wires when a node has multiple output ports.
-- [ ] **Inline data preview on node** — show row count badge directly on the node after a run (currently only in the properties panel).
+- [x] **Inline data preview on node** — row-count and run-time badges render directly on the node after a run (gated on zoom for legibility).
 - [x] **Collapsible palette sections** — each category header collapses/expands; the collapsed set persists across sessions via `settings.py`.
 - [x] **Persisted preferences** — `settings.py` stores window geometry, last-used folder for file dialogs, and palette collapsed state in `~/.pydataflow/settings.json`.
-- [ ] **Search palette** — type-to-filter the tool palette rather than scrolling.
-- [ ] **Recent files** — File menu with last 5 opened projects. (`settings.py` already provides the persistence layer to build on.)
+- [x] **Search palette** — type-to-filter the tool palette; matching sections auto-expand while filtering, Escape clears the box.
+- [x] **Recent files** — File ▸ Open Recent lists the last 8 projects (persisted in `settings.py`), with missing paths filtered out and a Clear Recent action.
+- [x] **Menu bar** — top menu (File / Edit / Run / View) mirroring the toolbar, with accelerator labels matching the keyboard shortcuts.
+- [x] **Status bar** — bottom strip showing node/edge counts, current zoom, and selection size; refreshed on every redraw.
 
 ---
 
@@ -94,8 +96,8 @@ generated script reproduces the test for the audit file.
 - [ ] **Incremental execution** — only re-run nodes whose parameters or upstream data changed since the last run. Cache node results.
 - [ ] **Run-to-node** — right-click a node → "Run up to here" without executing downstream.
 - [ ] **Background execution** — run the pipeline in a thread so the UI stays responsive; show a progress indicator.
-- [ ] **Row-count warnings** — warn the user if a node produces 0 rows (possible misconfiguration) or more than N rows (possible performance issue).
-- [ ] **Execution profiling** — show per-node elapsed time in the log and as a visual badge on the node.
+- [x] **Row-count warnings** — `execute_flow` logs a warning when a node outputs 0 rows or ≥ 1,000,000 rows (advisory only; never blocks execution).
+- [~] **Execution profiling** — per-node elapsed time is captured (`node.exec_ms`) and shown as an on-node badge; surfacing it in the run log is still pending.
 
 ---
 
