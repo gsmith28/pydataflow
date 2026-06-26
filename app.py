@@ -135,6 +135,10 @@ class FlowApp:
         tb.pack_propagate(False)
         self._build_toolbar(tb)
 
+        # Status bar pinned to the very bottom — packed before the log notebook
+        # so it stacks below it.
+        self._build_statusbar()
+
         # Bottom log / preview — packed before the canvas area so it anchors to bottom
         bottom = ttk.Notebook(self.root)
         self._log_text = self._make_log_tab(bottom)
@@ -290,6 +294,34 @@ class FlowApp:
         tk.Label(
             tb, textvariable=self._title_var, bg="#15152a", fg=DIM_FG, font=("Segoe UI", 9)
         ).pack(side="right", padx=12)
+
+    def _build_statusbar(self) -> None:
+        bar = tk.Frame(self.root, bg="#15152a", height=22)
+        bar.pack(fill="x", side="bottom")
+        bar.pack_propagate(False)
+        self._status_var = tk.StringVar(value="")
+        tk.Label(
+            bar,
+            textvariable=self._status_var,
+            bg="#15152a",
+            fg=DIM_FG,
+            font=("Segoe UI", 8),
+            anchor="w",
+        ).pack(side="left", padx=10)
+        self._update_status()
+
+    def _update_status(self) -> None:
+        """Refresh the bottom status bar; called from redraw() so it always
+        mirrors the live graph, selection, and zoom."""
+        n, e = len(self.nodes), len(self.edges)
+        parts = [
+            f"{n} node{'' if n == 1 else 's'}",
+            f"{e} edge{'' if e == 1 else 's'}",
+            f"zoom {int(round(self.zoom * 100))}%",
+        ]
+        if self.selected_ids:
+            parts.append(f"{len(self.selected_ids)} selected")
+        self._status_var.set("   ·   ".join(parts))
 
     def _build_palette(self, parent: tk.Frame) -> None:
         header = tk.Label(
@@ -762,6 +794,8 @@ class FlowApp:
 
     def redraw(self) -> None:
         self.renderer.redraw(self)
+        if hasattr(self, "_status_var"):
+            self._update_status()
 
     # ── Execution ────────────────────────────────────────────────────────────
 

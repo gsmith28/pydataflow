@@ -19,6 +19,10 @@ import pandas as pd
 
 from nodes import get_tool
 
+# Above this row count a node logs a performance hint; 0 rows logs a
+# misconfiguration hint. Both are advisory — execution is never blocked.
+WARN_LARGE_ROWS = 1_000_000
+
 
 class Node:
     __slots__ = ("id", "kind", "x", "y", "params", "result", "disabled", "annotation", "exec_ms")
@@ -157,9 +161,15 @@ def execute_flow(
         node.result = out
         results[node.id] = out
 
-        # Log counts
+        # Log counts, flagging empty or unusually large outputs.
         for port, df in out.items():
             if isinstance(df, pd.DataFrame):
-                _log(f"[{node.kind}] {port}: {len(df)} rows × {len(df.columns)} cols")
+                shape = f"{len(df)} rows × {len(df.columns)} cols"
+                if len(df) == 0:
+                    _log(f"[{node.kind}] {port}: 0 rows — check configuration", "warning")
+                elif len(df) >= WARN_LARGE_ROWS:
+                    _log(f"[{node.kind}] {port}: {shape} — large output may be slow", "warning")
+                else:
+                    _log(f"[{node.kind}] {port}: {shape}")
 
     return results
