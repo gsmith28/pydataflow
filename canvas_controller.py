@@ -185,7 +185,7 @@ class CanvasController:
                 ox, oy = app.drag_child_offsets[child.id]
                 child.x = app.drag_node.x + ox
                 child.y = app.drag_node.y + oy
-            app.mark_dirty()
+            app.mark_dirty(coalesce_key=("move", app.drag_node.id))
             app.redraw()
         elif app.panning:
             app.pan_x = app.pan_start_off[0] + event.x - app.pan_start[0]
@@ -197,7 +197,7 @@ class CanvasController:
             min_w, min_h = app._container_min_size(app.resizing)
             app.resizing.params["_w"] = max(min_w, app.resize_start_size[0] + dx)
             app.resizing.params["_h"] = max(min_h, app.resize_start_size[1] + dy)
-            app.mark_dirty()
+            app.mark_dirty(coalesce_key=("resize", app.resizing.id))
             app.redraw()
         else:
             n, hit, port = app.renderer.hit_test(app, event.x, event.y)
@@ -228,6 +228,9 @@ class CanvasController:
         dragged = app.drag_node
         if dragged is not None and self._drag_moved and dragged.kind != "container":
             app._update_node_membership(dragged)
+            # Fold the membership/grow change into the drag's single undo entry
+            # (same coalesce key, before reset_interaction ends the run).
+            app.mark_dirty(coalesce_key=("move", dragged.id))
         self.reset_interaction()
         app.redraw()
 
@@ -242,6 +245,10 @@ class CanvasController:
         app.panning = False
         app.resizing = None
         app.hover_port = None
+        # End any drag/resize coalescing run so the next gesture is its own
+        # undo step. Guarded: reset_interaction can run before history exists.
+        if getattr(app, "_history", None) is not None:
+            app._history.reset_coalesce()
 
     # ── Context menu / double-click ───────────────────────────────────────
     def on_right_click(self, event) -> None:

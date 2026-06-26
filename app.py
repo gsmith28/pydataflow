@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
@@ -24,6 +25,7 @@ from constants import (
     TOOL_COLORS,
 )
 from engine import Edge, Node, execute_flow
+from history import History
 from nodes import all_tools, get_tool
 from properties import PropertiesPanel
 from renderer import Renderer
@@ -83,9 +85,14 @@ class FlowApp:
 
         self.controller = CanvasController(self)
 
+        # Undo/redo: created once the UI (and its Edit menu) exists so the
+        # initial baseline reflects the empty canvas. See _reset_history.
+        self._history: History | None = None
+
         self._apply_theme()
         self._build_ui()
         self.renderer = Renderer(self.canvas)
+        self._reset_history()
         self.root.after(50, self.redraw)
 
     # ── Theme ───────────────────────────────────────────────────────────────
@@ -218,11 +225,18 @@ class FlowApp:
         menubar.add_cascade(label="File", menu=file_menu)
 
         edit_menu = tk.Menu(menubar, tearoff=0)
+        edit_menu.add_command(label="Undo", accelerator="Ctrl+Z", command=self.undo)
+        edit_menu.add_command(label="Redo", accelerator="Ctrl+Y", command=self.redo)
+        edit_menu.add_separator()
         edit_menu.add_command(
             label="Delete Selected", accelerator="Del", command=self._delete_selected
         )
         edit_menu.add_command(label="Deselect", accelerator="Esc", command=self._menu_deselect)
         menubar.add_cascade(label="Edit", menu=edit_menu)
+        # Indices of the Undo/Redo items, for enable/disable in _refresh_edit_menu.
+        self._edit_menu = edit_menu
+        self._undo_index = 0
+        self._redo_index = 1
 
         run_menu = tk.Menu(menubar, tearoff=0)
         run_menu.add_command(label="Run Flow", accelerator="F5", command=self.run_flow)
@@ -570,12 +584,14 @@ class FlowApp:
         self.mark_dirty()
 
     def _select_node(self, node: Node) -> None:
+        self._history_boundary()
         self.selected_ids = {node.id}
         self.selected_edge_ids = set()
         self.props_panel.show_node(node)
         self._update_preview(node)
 
     def _deselect(self) -> None:
+        self._history_boundary()
         self.selected_ids = set()
         self.selected_edge_ids = set()
         self.props_panel.clear()
@@ -607,6 +623,10 @@ class FlowApp:
         r.bind("<Control-e>", lambda e: self._shortcut(self.export_python))
         r.bind("<F5>", lambda e: self._shortcut(self.run_flow))
         r.bind("<Control-r>", lambda e: self._shortcut(self.run_flow))
+        # Undo / redo (Ctrl+Z, Ctrl+Y, and Ctrl+Shift+Z for redo).
+        r.bind("<Control-z>", lambda e: self._shortcut(self.undo))
+        r.bind("<Control-y>", lambda e: self._shortcut(self.redo))
+        r.bind("<Control-Z>", lambda e: self._shortcut(self.redo))
         # View
         r.bind("<Control-f>", lambda e: self._shortcut(self.controller.fit_view))
         r.bind("<Control-0>", lambda e: self._shortcut(self.controller.reset_zoom))
@@ -640,16 +660,24 @@ class FlowApp:
         return "break"
 
     def _delete_selected(self) -> None:
-        """Delete every selected node and edge (Delete / BackSpace)."""
-        for nid in list(self.selected_ids):
-            node = self.nodes_by_id.get(nid)
-            if node:
+        """Delete every selected node and edge as a single undo step."""
+        nodes = [self.nodes_by_id[i] for i in list(self.selected_ids) if i in self.nodes_by_id]
+        if not nodes and not self.selected_edge_ids:
+            return
+        # Suspend history so the per-node deletes coalesce into one entry.
+        if self._history is not None:
+            self._history.suspend()
+        try:
+            for node in nodes:
                 self.delete_node(node)
-        if self.selected_edge_ids:
-            self.edges = [e for e in self.edges if e.id not in self.selected_edge_ids]
-            self.selected_edge_ids = set()
-            self.mark_dirty()
-            self.redraw()
+            if self.selected_edge_ids:
+                self.edges = [e for e in self.edges if e.id not in self.selected_edge_ids]
+                self.selected_edge_ids = set()
+        finally:
+            if self._history is not None:
+                self._history.resume()
+        self.mark_dirty()
+        self.redraw()
 
     # ── Container ────────────────────────────────────────────────────────────
 
@@ -915,11 +943,74 @@ class FlowApp:
         self._log_text.delete("1.0", "end")
         self._log_text.configure(state="disabled")
 
-    # ── Project operations ───────────────────────────────────────────────────
+    # ── Undo / redo ──────────────────────────────────────────────────────────
 
-    def mark_dirty(self) -> None:
+    def _snapshot(self) -> str:
+        """Serialise the current graph to a JSON string (a frozen deep copy)."""
+        return json.dumps(project_io.serialize(self.nodes, self.edges))
+
+    def _restore(self, snap: str) -> None:
+        """Replace the live graph with a snapshot and refresh the UI.
+
+        Selection, the properties panel and any in-progress interaction are
+        reset because they may reference nodes that no longer exist. Computed
+        results (node.result / exec_ms) are runtime-only and not snapshotted,
+        so previews and badges clear until the next run — same as on load.
+        """
+        raw = json.loads(snap)
+        self.nodes, self.edges = project_io.deserialize(raw)
+        self.nodes_by_id = {n.id: n for n in self.nodes}
+        self.controller.reset_interaction()
+        self.selected_ids = set()
+        self.selected_edge_ids = set()
+        self.props_panel.clear()
         self._dirty = True
         self._update_title()
+        self.redraw()
+
+    def _reset_history(self) -> None:
+        """Start a fresh history with the current graph as the clean baseline."""
+        self._history = History(self._snapshot())
+        self._refresh_edit_menu()
+
+    def _history_boundary(self) -> None:
+        """End the current coalescing run (selection change / gesture end)."""
+        if self._history is not None:
+            self._history.reset_coalesce()
+
+    def _refresh_edit_menu(self) -> None:
+        m = getattr(self, "_edit_menu", None)
+        if m is None or self._history is None:
+            return
+        m.entryconfig(self._undo_index, state="normal" if self._history.can_undo else "disabled")
+        m.entryconfig(self._redo_index, state="normal" if self._history.can_redo else "disabled")
+
+    def undo(self) -> None:
+        if self._history is None:
+            return
+        snap = self._history.undo(self._snapshot())
+        if snap is None:
+            return
+        self._restore(snap)
+        self._refresh_edit_menu()
+
+    def redo(self) -> None:
+        if self._history is None:
+            return
+        snap = self._history.redo(self._snapshot())
+        if snap is None:
+            return
+        self._restore(snap)
+        self._refresh_edit_menu()
+
+    # ── Project operations ───────────────────────────────────────────────────
+
+    def mark_dirty(self, coalesce_key: object | None = None) -> None:
+        self._dirty = True
+        self._update_title()
+        if self._history is not None:
+            self._history.commit(self._snapshot(), coalesce_key)
+            self._refresh_edit_menu()
 
     def _update_title(self) -> None:
         name = os.path.basename(self.project_path) if self.project_path else "untitled"
@@ -983,6 +1074,7 @@ class FlowApp:
         self._dirty = False
         self._update_title()
         self._deselect()
+        self._reset_history()  # a freshly loaded project is the new baseline
         self.controller.fit_view()
         settings.add_recent(path)
         self._refresh_recent_menu()
@@ -1004,12 +1096,13 @@ class FlowApp:
     def clear_canvas(self) -> None:
         if self._dirty and not messagebox.askyesno("Clear canvas", "Clear all nodes?"):
             return
+        if not self.nodes and not self.edges:
+            return
         self.nodes.clear()
         self.edges.clear()
         self.nodes_by_id.clear()
         self._deselect()
-        self._dirty = False
-        self._update_title()
+        self.mark_dirty()  # undoable: history keeps the pre-clear graph
         self.redraw()
 
     # ── Run ──────────────────────────────────────────────────────────────────

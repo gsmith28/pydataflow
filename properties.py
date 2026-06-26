@@ -114,7 +114,9 @@ class PropertiesPanel:
         code_text_ref: list[tk.Text] = []
 
         def on_change() -> None:
-            self.app.mark_dirty()
+            # Per-node coalesce key: a burst of edits to one node's config folds
+            # into a single undo step until the selection or interaction changes.
+            self.app.mark_dirty(coalesce_key=("param", node.id))
             self.app.redraw()
             if code_text_ref:
                 _update_code(code_text_ref[0], node)
