@@ -42,6 +42,10 @@ CATEGORIES = [
     ),
     ("Join / Reconcile", ["merge_join", "union", "unique_duplicate"]),
     ("Transform / Summarize", ["summarize", "group_by", "pivot", "unpivot"]),
+    (
+        "Audit",
+        ["benford", "sample", "sequence_gaps", "stratify", "outliers", "aging"],
+    ),
     ("Documentation", ["comment", "container"]),
 ]
 
@@ -74,6 +78,12 @@ TOOL_COLORS = {
     "group_by": "#a06020",
     "pivot": "#a06020",
     "unpivot": "#a06020",
+    "benford": "#1f9c8f",
+    "sample": "#1f9c8f",
+    "sequence_gaps": "#1f9c8f",
+    "stratify": "#1f9c8f",
+    "outliers": "#1f9c8f",
+    "aging": "#1f9c8f",
     "comment": "#5a5a8a",
     "container": "#404060",
 }

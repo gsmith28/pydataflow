@@ -8,6 +8,14 @@ Imports all built-in tool classes, instantiates them, and exposes:
 To register a new tool: add it to the import list and to _tools below.
 """
 
+from nodes.audit import (
+    Aging,
+    Benford,
+    Outliers,
+    Sample,
+    SequenceGaps,
+    Stratify,
+)
 from nodes.columns import (
     AddColumns,
     Cleansing,
@@ -44,6 +52,12 @@ _tools: list = [
     GroupBy(),
     Pivot(),
     Unpivot(),
+    Benford(),
+    Sample(),
+    SequenceGaps(),
+    Stratify(),
+    Outliers(),
+    Aging(),
     Comment(),
     Container(),
 ]
