@@ -127,6 +127,8 @@ class FlowApp:
     # ── UI construction ─────────────────────────────────────────────────────
 
     def _build_ui(self) -> None:
+        self._build_menubar()
+
         # Toolbar
         tb = tk.Frame(self.root, bg="#15152a", height=40)
         tb.pack(fill="x", side="top")
@@ -185,6 +187,61 @@ class FlowApp:
         self._sash_set = True
         self._top_pane.sash_place(0, 200, 0)
         self._top_pane.sash_place(1, w - 285, 0)
+
+    def _build_menubar(self) -> None:
+        """Top menu bar mirroring the toolbar actions.
+
+        Accelerator labels are display-only; the real bindings live in
+        ``_bind_shortcuts``. Kept in sync with that method by hand.
+        """
+        menubar = tk.Menu(self.root)
+
+        file_menu = tk.Menu(menubar, tearoff=0)
+        file_menu.add_command(label="Open…", accelerator="Ctrl+O", command=self.open_project)
+        file_menu.add_separator()
+        file_menu.add_command(label="Save", accelerator="Ctrl+S", command=self.save_project)
+        file_menu.add_command(
+            label="Save As…", accelerator="Ctrl+Shift+S", command=self.save_project_as
+        )
+        file_menu.add_separator()
+        file_menu.add_command(label="Export .py…", accelerator="Ctrl+E", command=self.export_python)
+        file_menu.add_separator()
+        file_menu.add_command(label="Clear Canvas", command=self.clear_canvas)
+        file_menu.add_command(label="Exit", command=self._on_close)
+        menubar.add_cascade(label="File", menu=file_menu)
+
+        edit_menu = tk.Menu(menubar, tearoff=0)
+        edit_menu.add_command(
+            label="Delete Selected", accelerator="Del", command=self._delete_selected
+        )
+        edit_menu.add_command(label="Deselect", accelerator="Esc", command=self._menu_deselect)
+        menubar.add_cascade(label="Edit", menu=edit_menu)
+
+        run_menu = tk.Menu(menubar, tearoff=0)
+        run_menu.add_command(label="Run Flow", accelerator="F5", command=self.run_flow)
+        menubar.add_cascade(label="Run", menu=run_menu)
+
+        view_menu = tk.Menu(menubar, tearoff=0)
+        view_menu.add_command(
+            label="Fit to Window", accelerator="Ctrl+F", command=self.controller.fit_view
+        )
+        view_menu.add_command(
+            label="Reset Zoom", accelerator="Ctrl+0", command=self.controller.reset_zoom
+        )
+        view_menu.add_command(
+            label="Zoom In", accelerator="Ctrl++", command=self.controller.zoom_in
+        )
+        view_menu.add_command(
+            label="Zoom Out", accelerator="Ctrl+-", command=self.controller.zoom_out
+        )
+        menubar.add_cascade(label="View", menu=view_menu)
+
+        self.root.config(menu=menubar)
+        self._menubar = menubar
+
+    def _menu_deselect(self) -> None:
+        self._deselect()
+        self.redraw()
 
     def _build_toolbar(self, tb: tk.Frame) -> None:
         def btn(text, cmd, accent=False, pad=2):
