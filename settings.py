@@ -18,10 +18,13 @@ from typing import Any
 _APP_DIR = Path.home() / ".pydataflow"
 _SETTINGS_PATH = _APP_DIR / "settings.json"
 
+_MAX_RECENT = 8
+
 _DEFAULTS: dict[str, Any] = {
     "window_geometry": "",
     "last_dir": "",
     "palette_collapsed": [],
+    "recent_files": [],
 }
 
 _cache: dict[str, Any] | None = None
@@ -75,3 +78,22 @@ def remember_path(path: str | None) -> None:
     """Record the folder of a chosen file so the next dialog opens there."""
     if path:
         set("last_dir", str(Path(path).parent))
+
+
+def recent_files() -> list[str]:
+    """Recently opened/saved project paths, most-recent first."""
+    return [p for p in (get("recent_files") or []) if isinstance(p, str)]
+
+
+def add_recent(path: str | None) -> None:
+    """Push ``path`` to the front of the recent list (de-duplicated, capped)."""
+    if not path:
+        return
+    path = str(Path(path))
+    items = [p for p in recent_files() if p != path]
+    items.insert(0, path)
+    set("recent_files", items[:_MAX_RECENT])
+
+
+def clear_recent() -> None:
+    set("recent_files", [])

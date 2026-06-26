@@ -198,6 +198,9 @@ class FlowApp:
 
         file_menu = tk.Menu(menubar, tearoff=0)
         file_menu.add_command(label="Open…", accelerator="Ctrl+O", command=self.open_project)
+        self._recent_menu = tk.Menu(file_menu, tearoff=0)
+        file_menu.add_cascade(label="Open Recent", menu=self._recent_menu)
+        self._refresh_recent_menu()
         file_menu.add_separator()
         file_menu.add_command(label="Save", accelerator="Ctrl+S", command=self.save_project)
         file_menu.add_command(
@@ -242,6 +245,27 @@ class FlowApp:
     def _menu_deselect(self) -> None:
         self._deselect()
         self.redraw()
+
+    def _refresh_recent_menu(self) -> None:
+        """Repopulate the Open Recent submenu from settings (existing files only)."""
+        m = self._recent_menu
+        m.delete(0, "end")
+        paths = [p for p in settings.recent_files() if os.path.exists(p)]
+        if not paths:
+            m.add_command(label="(no recent files)", state="disabled")
+            return
+        for p in paths:
+            m.add_command(label=self._shorten_path(p), command=lambda q=p: self._open_recent(q))
+        m.add_separator()
+        m.add_command(label="Clear Recent", command=self._clear_recent)
+
+    @staticmethod
+    def _shorten_path(path: str, maxlen: int = 52) -> str:
+        return path if len(path) <= maxlen else "…" + path[-(maxlen - 1) :]
+
+    def _clear_recent(self) -> None:
+        settings.clear_recent()
+        self._refresh_recent_menu()
 
     def _build_toolbar(self, tb: tk.Frame) -> None:
         def btn(text, cmd, accent=False, pad=2):
@@ -828,6 +852,8 @@ class FlowApp:
         self._dirty = False
         self._update_title()
         self._log(f"Saved: {self.project_path}")
+        settings.add_recent(self.project_path)
+        self._refresh_recent_menu()
 
     def save_project_as(self) -> None:
         path = filedialog.asksaveasfilename(
@@ -850,20 +876,34 @@ class FlowApp:
             initialdir=settings.last_dir(),
         )
         if path:
-            settings.remember_path(path)
-            try:
-                nodes, edges = project_io.load_project(path)
-            except Exception as e:
-                messagebox.showerror("Load error", str(e))
-                return
-            self.nodes = nodes
-            self.edges = edges
-            self.nodes_by_id = {n.id: n for n in nodes}
-            self.project_path = path
-            self._dirty = False
-            self._update_title()
-            self._deselect()
-            self.controller.fit_view()
+            self._load_project_path(path)
+
+    def _open_recent(self, path: str) -> None:
+        if not os.path.exists(path):
+            messagebox.showerror("Open recent", f"File not found:\n{path}")
+            self._refresh_recent_menu()
+            return
+        if self._dirty and not messagebox.askyesno("Unsaved changes", "Discard unsaved changes?"):
+            return
+        self._load_project_path(path)
+
+    def _load_project_path(self, path: str) -> None:
+        settings.remember_path(path)
+        try:
+            nodes, edges = project_io.load_project(path)
+        except Exception as e:
+            messagebox.showerror("Load error", str(e))
+            return
+        self.nodes = nodes
+        self.edges = edges
+        self.nodes_by_id = {n.id: n for n in nodes}
+        self.project_path = path
+        self._dirty = False
+        self._update_title()
+        self._deselect()
+        self.controller.fit_view()
+        settings.add_recent(path)
+        self._refresh_recent_menu()
 
     def export_python(self) -> None:
         path = filedialog.asksaveasfilename(
