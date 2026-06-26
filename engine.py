@@ -10,6 +10,7 @@ Each node's output is stored on node.result as dict[port_name, DataFrame].
 
 from __future__ import annotations
 
+import time
 import uuid
 from collections import defaultdict, deque
 from collections.abc import Callable
@@ -20,7 +21,7 @@ from nodes import get_tool
 
 
 class Node:
-    __slots__ = ("id", "kind", "x", "y", "params", "result", "disabled", "annotation")
+    __slots__ = ("id", "kind", "x", "y", "params", "result", "disabled", "annotation", "exec_ms")
 
     def __init__(
         self,
@@ -40,6 +41,9 @@ class Node:
         self.result: dict | None = None
         self.disabled = disabled
         self.annotation = annotation
+        # Wall-clock milliseconds for the last execute() of this node (or None
+        # if it has not run / was skipped / errored). Drives the on-node badge.
+        self.exec_ms: float | None = None
 
 
 class Edge:
@@ -121,6 +125,7 @@ def execute_flow(
         if node.disabled:
             _log(f"[{node.kind}] skipped (disabled)")
             node.result = None
+            node.exec_ms = None
             continue
 
         tool = get_tool(node.kind)
@@ -136,12 +141,15 @@ def execute_flow(
             if df is not None:
                 inputs[dst_port] = df
 
+        start = time.perf_counter()
         try:
             out = tool.execute(node.params, inputs, _log)
         except Exception as e:
             _log(f"[{node.kind}] Error: {e}", "error")
             node.result = None
+            node.exec_ms = None
             continue
+        node.exec_ms = (time.perf_counter() - start) * 1000.0
 
         # Normalise output
         if isinstance(out, pd.DataFrame):

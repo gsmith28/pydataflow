@@ -288,6 +288,30 @@ class Renderer:
                 tags=(tag,),
             )
 
+        # Result badge: row count (and last run time) of the primary output.
+        rows = _result_rows(node)
+        if rows is not None and app.zoom > 0.55:
+            self.canvas.create_text(
+                sx + nw - 5,
+                sy + nh - 4,
+                text=f"{rows:,} rows",
+                fill=RESULT_OUTLINE,
+                font=("Segoe UI", max(6, int(7 * app.zoom))),
+                anchor="se",
+                tags=(tag,),
+            )
+            ms = getattr(node, "exec_ms", None)
+            if ms is not None:
+                self.canvas.create_text(
+                    sx + 5,
+                    sy + nh - 4,
+                    text=_fmt_ms(ms),
+                    fill=DIM_FG,
+                    font=("Segoe UI", max(6, int(7 * app.zoom))),
+                    anchor="sw",
+                    tags=(tag,),
+                )
+
         if node.disabled:
             self.canvas.create_rectangle(
                 sx, sy, sx + nw, sy + nh, fill="#000000", stipple="gray50", outline="", tags=(tag,)
@@ -421,3 +445,18 @@ def _hidden_ids(app) -> set:
         if node.kind == "container" and node.params.get("collapsed"):
             hidden.update(node.params.get("_child_offsets", {}).keys())
     return hidden
+
+
+def _result_rows(node) -> int | None:
+    """Row count of the node's first tabular output, or None if it has none."""
+    if not node.result:
+        return None
+    for df in node.result.values():
+        if hasattr(df, "__len__") and hasattr(df, "columns"):
+            return len(df)
+    return None
+
+
+def _fmt_ms(ms: float) -> str:
+    """Compact run-time label: sub-second in ms, otherwise seconds."""
+    return f"{ms:.0f} ms" if ms < 1000 else f"{ms / 1000:.1f} s"
