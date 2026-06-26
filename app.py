@@ -303,6 +303,15 @@ class FlowApp:
         )
         header.pack(fill="x")
 
+        # Type-to-filter search box
+        self._palette_search = tk.StringVar()
+        self._palette_search.trace_add("write", lambda *_: self._populate_palette())
+        search_row = tk.Frame(parent, bg=PANEL_BG)
+        search_row.pack(fill="x", padx=6, pady=(2, 4))
+        entry = ttk.Entry(search_row, textvariable=self._palette_search)
+        entry.pack(fill="x")
+        entry.bind("<Escape>", lambda e: self._palette_search.set(""))
+
         # Scrollable area
         cv = tk.Canvas(parent, bg=PANEL_BG, highlightthickness=0)
         sb = ttk.Scrollbar(parent, orient="vertical", command=cv.yview)
@@ -329,10 +338,41 @@ class FlowApp:
         cv.bind("<MouseWheel>", _wheel)
         inner.bind("<MouseWheel>", _wheel)
 
-        tool_map = {t.node_type: t for t in all_tools()}
+        # Stash the pieces _populate_palette() needs to rebuild on filter/toggle.
+        self._palette_inner = inner
+        self._palette_relayout = _resize
+        self._palette_wheel = _wheel
+        self._populate_palette()
+
+    def _populate_palette(self) -> None:
+        """(Re)build the palette body, honouring the search filter and the
+        per-category collapsed state. Called on first build, on every keystroke
+        in the search box, and whenever a section is toggled."""
+        inner = self._palette_inner
+        wheel = self._palette_wheel
+        for w in inner.winfo_children():
+            w.destroy()
+
+        query = self._palette_search.get().strip().lower()
+        filtering = bool(query)
         collapsed = set(settings.get("palette_collapsed") or [])
+        tool_map = {t.node_type: t for t in all_tools()}
+
+        any_match = False
         for cat_name, kinds in CATEGORIES:
-            is_collapsed = cat_name in collapsed
+            visible = []
+            for kind in kinds:
+                tool = tool_map.get(kind)
+                if not tool:
+                    continue
+                if filtering and query not in tool.display_name.lower() and query not in cat_name.lower():
+                    continue
+                visible.append((kind, tool))
+            if not visible:
+                continue
+            any_match = True
+            # While filtering, force every matching section open.
+            is_collapsed = (cat_name in collapsed) and not filtering
 
             hdr = tk.Frame(inner, bg=PANEL_BG, cursor="hand2")
             hdr.pack(fill="x", pady=(8, 0))
@@ -356,68 +396,76 @@ class FlowApp:
             )
             cat_lbl.pack(side="left", fill="x", expand=True)
 
-            body = tk.Frame(inner, bg=PANEL_BG)
-            if not is_collapsed:
-                body.pack(fill="x")
-
-            def _toggle(e=None, name=cat_name, h=hdr, b=body, c=caret):
-                self._toggle_palette_section(name, h, b, c, _resize)
-
             for widget in (hdr, caret, cat_lbl):
-                widget.bind("<Button-1>", _toggle)
-                widget.bind("<MouseWheel>", _wheel)
-
-            for kind in kinds:
-                tool = tool_map.get(kind)
-                if not tool:
-                    continue
-                color = TOOL_COLORS.get(kind, "#4a4a70")
-
-                row = tk.Frame(body, bg=PANEL_BG, cursor="fleur")
-                row.pack(fill="x", padx=4, pady=1)
-                indicator = tk.Frame(row, bg=color, width=4)
-                indicator.pack(side="left", fill="y")
-                lbl = tk.Label(
-                    row,
-                    text=tool.display_name,
-                    bg=PANEL_BG,
-                    fg=TEXT_FG,
-                    font=("Segoe UI", 9),
-                    anchor="w",
-                    padx=6,
-                    pady=4,
-                    cursor="fleur",
-                )
-                lbl.pack(side="left", fill="x", expand=True)
-
-                # Drag-to-canvas: press starts ghost, release on canvas adds node
-                for widget in (row, lbl):
+                if not filtering:
                     widget.bind(
-                        "<ButtonPress-1>",
-                        lambda e, k=kind, c=color: self._palette_drag_start(e, k, c),
+                        "<Button-1>", lambda e, name=cat_name: self._toggle_palette_section(name)
                     )
-                    widget.bind("<B1-Motion>", self._palette_drag_motion)
-                    widget.bind("<ButtonRelease-1>", self._palette_drag_release)
-                for widget in (row, lbl, indicator):
-                    widget.bind("<MouseWheel>", _wheel)
+                widget.bind("<MouseWheel>", wheel)
 
-                row.bind("<Enter>", lambda e, r=row: r.configure(bg="#333350"))
-                row.bind("<Leave>", lambda e, r=row: r.configure(bg=PANEL_BG))
-                lbl.bind("<Enter>", lambda e, r=row: r.configure(bg="#333350"))
-                lbl.bind("<Leave>", lambda e, r=row: r.configure(bg=PANEL_BG))
+            if is_collapsed:
+                continue
 
-    def _toggle_palette_section(self, name, hdr, body, caret, relayout) -> None:
+            body = tk.Frame(inner, bg=PANEL_BG)
+            body.pack(fill="x")
+            for kind, tool in visible:
+                self._palette_row(body, kind, tool, wheel)
+
+        if not any_match:
+            tk.Label(
+                inner,
+                text="No matching tools",
+                bg=PANEL_BG,
+                fg=DIM_FG,
+                font=("Segoe UI", 9),
+                pady=8,
+            ).pack(fill="x")
+
+        self._palette_relayout()
+
+    def _palette_row(self, body: tk.Frame, kind: str, tool, wheel) -> None:
+        color = TOOL_COLORS.get(kind, "#4a4a70")
+        row = tk.Frame(body, bg=PANEL_BG, cursor="fleur")
+        row.pack(fill="x", padx=4, pady=1)
+        indicator = tk.Frame(row, bg=color, width=4)
+        indicator.pack(side="left", fill="y")
+        lbl = tk.Label(
+            row,
+            text=tool.display_name,
+            bg=PANEL_BG,
+            fg=TEXT_FG,
+            font=("Segoe UI", 9),
+            anchor="w",
+            padx=6,
+            pady=4,
+            cursor="fleur",
+        )
+        lbl.pack(side="left", fill="x", expand=True)
+
+        # Drag-to-canvas: press starts ghost, release on canvas adds node
+        for widget in (row, lbl):
+            widget.bind(
+                "<ButtonPress-1>",
+                lambda e, k=kind, c=color: self._palette_drag_start(e, k, c),
+            )
+            widget.bind("<B1-Motion>", self._palette_drag_motion)
+            widget.bind("<ButtonRelease-1>", self._palette_drag_release)
+        for widget in (row, lbl, indicator):
+            widget.bind("<MouseWheel>", wheel)
+
+        row.bind("<Enter>", lambda e, r=row: r.configure(bg="#333350"))
+        row.bind("<Leave>", lambda e, r=row: r.configure(bg=PANEL_BG))
+        lbl.bind("<Enter>", lambda e, r=row: r.configure(bg="#333350"))
+        lbl.bind("<Leave>", lambda e, r=row: r.configure(bg=PANEL_BG))
+
+    def _toggle_palette_section(self, name: str) -> None:
         collapsed = set(settings.get("palette_collapsed") or [])
-        if body.winfo_ismapped():
-            body.pack_forget()
-            caret.configure(text="▸")
-            collapsed.add(name)
-        else:
-            body.pack(fill="x", after=hdr)
-            caret.configure(text="▾")
+        if name in collapsed:
             collapsed.discard(name)
+        else:
+            collapsed.add(name)
         settings.set("palette_collapsed", sorted(collapsed))
-        relayout()
+        self._populate_palette()
 
     def _make_log_tab(self, nb: ttk.Notebook) -> tk.Text:
         frame = ttk.Frame(nb)
