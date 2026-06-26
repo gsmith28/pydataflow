@@ -5,7 +5,7 @@ import json
 import pytest
 
 from engine import Edge, Node
-from project_io import FORMAT_VERSION, load_project, save_project
+from project_io import FORMAT_VERSION, deserialize, load_project, save_project, serialize
 
 
 def test_round_trip(tmp_path):
@@ -35,3 +35,40 @@ def test_rejects_non_object(tmp_path):
     path.write_text(json.dumps([1, 2, 3]))
     with pytest.raises(ValueError, match="valid"):
         load_project(str(path))
+
+
+def test_serialize_shape():
+    a = Node("filter_rows", 10, 20)
+    a.params["conditions"] = [{"column": "amt", "operator": ">", "value": "100"}]
+    data = serialize([a], [])
+    assert data["version"] == FORMAT_VERSION
+    assert data["nodes"][0]["kind"] == "filter_rows"
+    assert data["nodes"][0]["params"]["conditions"][0]["column"] == "amt"
+
+
+def test_serialize_deserialize_round_trip():
+    a = Node("import_csv", 10, 20)
+    a.params["file_path"] = "data.csv"
+    a.disabled = True
+    a.annotation = "source"
+    b = Node("sort", 200, 20)
+    edges = [Edge(a.id, "data", b.id, "data")]
+
+    nodes, loaded_edges = deserialize(serialize([a, b], edges))
+    assert [n.kind for n in nodes] == ["import_csv", "sort"]
+    assert nodes[0].disabled is True
+    assert nodes[0].annotation == "source"
+    assert loaded_edges[0].dst_node == b.id
+
+
+def test_deserialize_via_json_is_independent_copy():
+    """A snapshot taken through json.dumps must not alias the live params."""
+    a = Node("group_by", 0, 0)
+    a.params["group_cols"] = ["dept"]
+    snap = json.dumps(serialize([a], []))
+
+    # Mutate the live node after snapshotting.
+    a.params["group_cols"].append("region")
+
+    restored, _ = deserialize(json.loads(snap))
+    assert restored[0].params["group_cols"] == ["dept"]  # snapshot frozen

@@ -18,8 +18,15 @@ from engine import Edge, Node
 FORMAT_VERSION = 3
 
 
-def save_project(path: str, nodes: list[Node], edges: list[Edge]) -> None:
-    data = {
+def serialize(nodes: list[Node], edges: list[Edge]) -> dict:
+    """Build the plain-dict representation of a graph (format v3).
+
+    Shared by ``save_project`` (writes it to disk) and the in-app undo
+    history (snapshots it to a JSON string). Params are referenced, not
+    copied — callers that need an independent copy should round-trip
+    through ``json.dumps``/``deserialize``.
+    """
+    return {
         "version": FORMAT_VERSION,
         "nodes": [
             {
@@ -44,19 +51,14 @@ def save_project(path: str, nodes: list[Node], edges: list[Edge]) -> None:
             for e in edges
         ],
     }
-    Path(path).write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
-def load_project(path: str) -> tuple[list[Node], list[Edge]]:
-    raw = json.loads(Path(path).read_text(encoding="utf-8"))
-    if not isinstance(raw, dict):
-        raise ValueError("Not a valid PyDataFlow project file.")
-    version = raw.get("version", FORMAT_VERSION)
-    if not isinstance(version, int) or version > FORMAT_VERSION:
-        raise ValueError(
-            f"Project format v{version} is newer than this build supports "
-            f"(v{FORMAT_VERSION}). Update PyDataFlow to open it."
-        )
+def deserialize(raw: dict) -> tuple[list[Node], list[Edge]]:
+    """Rebuild ``(nodes, edges)`` from a plain dict produced by ``serialize``.
+
+    Assumes ``raw`` is already in a supported format; version checking lives
+    in ``load_project`` (which validates untrusted on-disk files).
+    """
     nodes = [
         Node(
             kind=n["kind"],
@@ -80,3 +82,21 @@ def load_project(path: str) -> tuple[list[Node], list[Edge]]:
         for e in raw.get("edges", [])
     ]
     return nodes, edges
+
+
+def save_project(path: str, nodes: list[Node], edges: list[Edge]) -> None:
+    data = serialize(nodes, edges)
+    Path(path).write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
+def load_project(path: str) -> tuple[list[Node], list[Edge]]:
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError("Not a valid PyDataFlow project file.")
+    version = raw.get("version", FORMAT_VERSION)
+    if not isinstance(version, int) or version > FORMAT_VERSION:
+        raise ValueError(
+            f"Project format v{version} is newer than this build supports "
+            f"(v{FORMAT_VERSION}). Update PyDataFlow to open it."
+        )
+    return deserialize(raw)
