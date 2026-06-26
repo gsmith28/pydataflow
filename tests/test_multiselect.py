@@ -195,3 +195,31 @@ def test_controller_group_move_then_undo(flowapp):
     # undo rebuilds nodes from the snapshot, so re-fetch by id (a/b are stale).
     assert flowapp.nodes_by_id[a_id].x == pytest.approx(0.0)
     assert flowapp.nodes_by_id[b_id].x == pytest.approx(200.0)
+
+
+# ── Space-to-pan (synthetic events) ───────────────────────────────────────────
+
+
+def test_space_pan_drags_the_view(flowapp):
+    flowapp.add_node("sort", 0, 0)
+    flowapp._deselect()
+    flowapp.space_pan = True
+    px, py = flowapp.pan_x, flowapp.pan_y
+    c = flowapp.controller
+    c.on_click(_ev(100, 100))
+    assert flowapp.panning is True
+    c.on_drag(_ev(150, 130))  # +50x, +30y in screen space
+    assert flowapp.pan_x == pytest.approx(px + 50)
+    assert flowapp.pan_y == pytest.approx(py + 30)
+    c.on_release(_ev(150, 130))
+    assert flowapp.panning is False
+
+
+def test_space_press_on_node_pans_instead_of_selecting(flowapp):
+    a = flowapp.add_node("sort", 0, 0)
+    flowapp._deselect()
+    flowapp.space_pan = True
+    flowapp.controller.on_click(_ev(125, 91))  # directly over node A's body
+    assert flowapp.panning is True
+    assert flowapp.drag_node is None
+    assert a.id not in flowapp.selected_ids

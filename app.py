@@ -74,6 +74,7 @@ class FlowApp:
         self.panning: bool = False
         self.pan_start: tuple = (0, 0)
         self.pan_start_off: tuple = (0.0, 0.0)
+        self.space_pan: bool = False  # Space held → left-drag pans the canvas
 
         # resize
         self.resizing: Node | None = None
@@ -715,6 +716,9 @@ class FlowApp:
         r.bind("<Delete>", self._on_delete_key)
         r.bind("<BackSpace>", self._on_delete_key)
         r.bind("<Escape>", self._on_escape_key)
+        # Hold Space to pan with a left-drag (released restores normal drag).
+        r.bind("<KeyPress-space>", self._on_space_press)
+        r.bind("<KeyRelease-space>", self._on_space_release)
 
     def _shortcut(self, fn) -> str:
         """Run a toolbar action from a key binding and swallow the event."""
@@ -735,6 +739,27 @@ class FlowApp:
         self._deselect()
         self.redraw()
         return "break"
+
+    def _on_space_press(self, event):
+        # Arm Space-pan unless the user is typing in a field (then space is text).
+        if self._typing_focus():
+            return None
+        if not self.space_pan:
+            self.space_pan = True
+            try:
+                self.canvas.config(cursor="fleur")
+            except tk.TclError:
+                pass
+        return None
+
+    def _on_space_release(self, event):
+        if self.space_pan:
+            self.space_pan = False
+            try:
+                self.canvas.config(cursor="")
+            except tk.TclError:
+                pass
+        return None
 
     def _delete_selected(self) -> None:
         """Delete every selected node and edge as a single undo step."""

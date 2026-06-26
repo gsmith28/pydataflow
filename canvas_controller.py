@@ -125,6 +125,12 @@ class CanvasController:
     # ── Click / drag / release ────────────────────────────────────────────
     def on_click(self, event) -> None:
         app = self.app
+        # Space held: left-drag pans the canvas, whatever is under the cursor.
+        if app.space_pan:
+            app.panning = True
+            app.pan_start = (event.x, event.y)
+            app.pan_start_off = (app.pan_x, app.pan_y)
+            return
         node, hit, port = app.renderer.hit_test(app, event.x, event.y)
 
         if hit == "port_out":
