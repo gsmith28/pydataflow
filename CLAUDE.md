@@ -38,6 +38,7 @@ pydataflow/
 │   ├── rows.py          # FilterRows, Sort, HeadTail
 │   ├── join.py          # MergeJoin, Union, UniqueDuplicate
 │   ├── transform.py     # Summarize, GroupBy, Pivot, Unpivot
+│   ├── audit.py         # Benford, Sample, SequenceGaps, Stratify, Outliers, Aging
 │   └── documentation.py # Comment, Container (visual-only, no data flow)
 ├── tests/               # pytest suite
 ├── pyproject.toml       # Deps: pandas>=2.0, openpyxl>=3.1; ruff; pytest

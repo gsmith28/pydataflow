@@ -32,7 +32,7 @@ PyDataFlow presents a node-based canvas (think Alteryx or Tableau Prep, but pure
 
 ---
 
-## Tool catalogue (23 tools)
+## Tool catalogue (29 tools)
 
 | Category | Tools |
 |---|---|
@@ -40,6 +40,7 @@ PyDataFlow presents a node-based canvas (think Alteryx or Tableau Prep, but pure
 | Preparation | Select Columns, Filter Rows, Sort, Head/Tail, Rename Columns, Edit Columns, Add Columns, Cleansing, Record ID |
 | Join / Reconcile | Merge/Join, Union, Unique/Duplicate |
 | Transform / Summarize | Summarize, Group By, Pivot, Unpivot |
+| Audit | Benford's Law, Sample, Sequence Gaps, Stratify, Outliers, Aging |
 | Documentation | Comment, Container |
 
 ---
@@ -67,6 +68,7 @@ pydataflow/
 │   ├── rows.py          # Row tools: filter, sort, head/tail
 │   ├── join.py          # Merge, union, deduplication tools
 │   ├── transform.py     # Aggregation and pivot tools
+│   ├── audit.py         # Audit analytics: Benford, sampling, gaps, stratify, outliers, aging
 │   └── documentation.py # Comment and Container (visual only)
 ├── tests/               # pytest test suite
 ├── pyproject.toml       # Project metadata, dependencies, tool config

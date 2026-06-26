@@ -48,10 +48,28 @@ These are not visible to users but make the codebase safer to extend.
 - [ ] **Date: Date Parts** — extract year, month, day, weekday, quarter into separate columns.
 - [ ] **Date: Date Diff** — compute the difference between two date columns in configurable units.
 - [ ] **Window Functions** — rolling average, cumulative sum, rank within group.
-- [ ] **Sample** — random sample by count or fraction; supports reproducible seed.
 - [ ] **Transpose** — flip rows and columns (useful for wide-format data with row-oriented headers).
 - [ ] **Cross-join** — produce the Cartesian product of two tables.
 - [ ] **Lookup / Map values** — map a column's values to new values using a user-supplied dictionary.
+
+---
+
+## 4a. Audit / forensic analytics
+
+The substantive-testing staples auditors expect from ACL/IDEA. Shipped tools live in
+the **Audit** palette category (`nodes/audit.py`); each exports standalone pandas so the
+generated script reproduces the test for the audit file.
+
+- [x] **Benford's Law** — first-digit / first-two-digit distribution vs. expected, with deviation.
+- [x] **Sample** — random, systematic, and fixed-interval monetary-unit sampling (seeded).
+- [x] **Sequence Gaps** — completeness test: missing values in a sequential key (invoice/cheque no.).
+- [x] **Stratify** — band a numeric column into ranges with per-band count and total.
+- [x] **Outliers** — isolate exceptions by z-score or IQR fence.
+- [x] **Aging** — bucket dated items by age from an as-of date, with optional amount totals.
+- [ ] **Fuzzy / approximate match** — Levenshtein-based near-duplicate detection (vendor names, addresses).
+- [ ] **Round-number test** — flag suspiciously round amounts (multiples of 100/1000).
+- [ ] **Weekend / after-hours posting test** — flag entries dated on weekends or outside business hours.
+- [ ] **Population vs. sample reconciliation** — control-total / completeness check between two files.
 
 ---
 
