@@ -18,41 +18,7 @@ def _ev(x, y, state=0):
     return types.SimpleNamespace(x=x, y=y, x_root=x, y_root=y, state=state)
 
 
-@pytest.fixture(scope="module")
-def _app():
-    """One FlowApp for the whole module (repeatedly building Tk roots is flaky
-    on Windows). Skips when tkinter can't initialise."""
-    pytest.importorskip("tkinter")
-    try:
-        import app
-
-        a = app.FlowApp()
-    except Exception as e:  # TclError when no display, etc.
-        pytest.skip(f"tkinter unavailable: {e}")
-    a.root.update_idletasks()
-    try:
-        yield a
-    finally:
-        try:
-            a.root.destroy()
-        except Exception:
-            pass
-
-
-@pytest.fixture
-def flowapp(_app):
-    """Clean graph, fresh history, and a known view transform each test."""
-    _app.nodes.clear()
-    _app.edges.clear()
-    _app.nodes_by_id.clear()
-    _app._deselect()
-    _app.zoom = 1.0
-    _app.pan_x = 40.0
-    _app.pan_y = 40.0
-    _app.controller.reset_interaction()
-    _app._reset_history()
-    _app.redraw()
-    return _app
+# The shared ``flowapp`` / ``_app`` fixtures live in tests/conftest.py.
 
 
 # ── Marquee selection (app-level) ─────────────────────────────────────────────

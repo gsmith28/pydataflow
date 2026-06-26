@@ -4,10 +4,9 @@ Snapshots are modelled as plain strings ("A", "B", …) so these tests exercise
 the stack behaviour without any tkinter or graph machinery.
 
 The second half drives a real ``FlowApp`` to check the wiring end-to-end; those
-tests skip automatically when no display is available (e.g. headless CI).
+tests skip automatically when no display is available (e.g. headless CI). The
+shared ``flowapp`` / ``_app`` fixtures live in tests/conftest.py.
 """
-
-import pytest
 
 from history import History
 
@@ -121,40 +120,6 @@ def test_reset_clears_everything():
 
 
 # ── FlowApp integration (skipped when no display) ─────────────────────────────
-
-
-@pytest.fixture(scope="module")
-def _app():
-    """One FlowApp for the whole module — repeatedly creating/destroying Tk
-    roots is flaky on some platforms, so we build a single root and reset it
-    between tests. Skips when tkinter can't initialise (headless CI)."""
-    pytest.importorskip("tkinter")
-    try:
-        import app
-
-        a = app.FlowApp()
-    except Exception as e:  # TclError when no display, etc.
-        pytest.skip(f"tkinter unavailable: {e}")
-    a.root.update_idletasks()
-    try:
-        yield a
-    finally:
-        try:
-            a.root.destroy()
-        except Exception:
-            pass
-
-
-@pytest.fixture
-def flowapp(_app):
-    """A clean graph + fresh undo history for each integration test."""
-    _app.nodes.clear()
-    _app.edges.clear()
-    _app.nodes_by_id.clear()
-    _app._deselect()
-    _app._reset_history()
-    _app.redraw()
-    return _app
 
 
 def test_app_add_undo_redo(flowapp):
