@@ -110,6 +110,26 @@ class Renderer:
         if app.wire_start_node and app.wire_pos:
             self._draw_wire(app)
 
+        if getattr(app, "marquee", None) is not None:
+            self._draw_marquee(app)
+
+    # ── marquee ─────────────────────────────────────────────────────────────
+
+    def _draw_marquee(self, app) -> None:
+        """Rubber-band selection rectangle (screen-space, drawn over the graph)."""
+        x0, y0, x1, y1 = app.marquee
+        self.canvas.create_rectangle(
+            min(x0, x1),
+            min(y0, y1),
+            max(x0, x1),
+            max(y0, y1),
+            outline=SELECT_OUTLINE,
+            width=1,
+            dash=(3, 3),
+            fill=SELECT_OUTLINE,
+            stipple="gray12",
+        )
+
     # ── grid ──────────────────────────────────────────────────────────────
 
     def _draw_grid(self, app) -> None:

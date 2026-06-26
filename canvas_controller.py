@@ -145,24 +145,33 @@ class CanvasController:
                 node.params.get("_h", CONTAINER_DEFAULT_H),
             )
         elif hit in ("title", "body") and node:
-            app._select_node(node)
+            if event.state & 0x0004:  # Ctrl: toggle this node in the selection
+                app._toggle_select(node)
+                app.redraw()
+                return
+            if node.id not in app.selected_ids:
+                app._select_node(node)  # plain click on a fresh node replaces
+            # else: keep the current (possibly multi-node) selection so the
+            # whole group can be dragged together.
             wx, wy = self.s2w(event.x, event.y)
             app.drag_node = node
             self._drag_moved = False
             app.drag_offset_x = wx - node.x
             app.drag_offset_y = wy - node.y
-            if node.kind == "container" and not node.params.get("collapsed"):
-                app.drag_children = app._container_children(node)
-                app.drag_child_offsets = {
-                    c.id: (c.x - node.x, c.y - node.y) for c in app.drag_children
-                }
-            else:
-                app.drag_children = []
+            app.drag_children = app._drag_companions(node)
+            app.drag_child_offsets = {
+                c.id: (c.x - node.x, c.y - node.y) for c in app.drag_children
+            }
         else:
-            app._deselect()
-            app.panning = True
-            app.pan_start = (event.x, event.y)
-            app.pan_start_off = (app.pan_x, app.pan_y)
+            # Empty canvas: begin a rubber-band marquee. Ctrl extends the
+            # existing selection; otherwise the press clears it (so a click with
+            # no drag still deselects, as before). Pan via the middle button.
+            additive = bool(event.state & 0x0004)
+            app._marquee_additive = additive
+            if not additive:
+                app._deselect()
+            app.marquee_start = (event.x, event.y)
+            app.marquee = None
         app.redraw()
 
     def on_drag(self, event) -> None:
@@ -199,6 +208,10 @@ class CanvasController:
             app.resizing.params["_h"] = max(min_h, app.resize_start_size[1] + dy)
             app.mark_dirty(coalesce_key=("resize", app.resizing.id))
             app.redraw()
+        elif app.marquee_start is not None:
+            x0, y0 = app.marquee_start
+            app.marquee = (x0, y0, event.x, event.y)
+            app.redraw()
         else:
             n, hit, port = app.renderer.hit_test(app, event.x, event.y)
             new_hp = (
@@ -212,6 +225,16 @@ class CanvasController:
 
     def on_release(self, event) -> None:
         app = self.app
+        # Marquee: a drag selects the enclosed nodes; a bare press (no drag)
+        # already deselected on press, so just clear the pending marquee.
+        if app.marquee_start is not None:
+            if app.marquee is not None:
+                wx0, wy0 = self.s2w(*app.marquee_start)
+                wx1, wy1 = self.s2w(event.x, event.y)
+                app._select_in_box(wx0, wy0, wx1, wy1, app._marquee_additive)
+            self.reset_interaction()
+            app.redraw()
+            return
         if app.wire_start_node:
             n, hit, port = app.renderer.hit_test(app, event.x, event.y)
             if n and hit in ("port_in", "port_out"):
@@ -226,8 +249,12 @@ class CanvasController:
                 elif src_d == "in" and dst_d == "out":
                     app._add_edge(n, port, src_n, src_p)
         dragged = app.drag_node
-        if dragged is not None and self._drag_moved and dragged.kind != "container":
-            app._update_node_membership(dragged)
+        if dragged is not None and self._drag_moved:
+            # Recompute container membership for every node that actually moved
+            # (the primary plus any group/companion nodes), skipping containers.
+            for mover in [dragged, *app.drag_children]:
+                if mover.kind != "container":
+                    app._update_node_membership(mover)
             # Fold the membership/grow change into the drag's single undo entry
             # (same coalesce key, before reset_interaction ends the run).
             app.mark_dirty(coalesce_key=("move", dragged.id))
@@ -245,6 +272,8 @@ class CanvasController:
         app.panning = False
         app.resizing = None
         app.hover_port = None
+        app.marquee = None
+        app.marquee_start = None
         # End any drag/resize coalescing run so the next gesture is its own
         # undo step. Guarded: reset_interaction can run before history exists.
         if getattr(app, "_history", None) is not None:

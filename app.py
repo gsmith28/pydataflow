@@ -28,7 +28,7 @@ from engine import Edge, Node, execute_flow
 from history import History
 from nodes import all_tools, get_tool
 from properties import PropertiesPanel
-from renderer import Renderer
+from renderer import Renderer, _hidden_ids
 
 
 class FlowApp:
@@ -58,6 +58,11 @@ class FlowApp:
         self.drag_offset_y: float = 0.0
         self.drag_children: list[Node] = []
         self.drag_child_offsets: dict = {}
+
+        # marquee (rubber-band multi-select)
+        self.marquee: tuple | None = None
+        self.marquee_start: tuple | None = None
+        self._marquee_additive: bool = False
 
         # wire
         self.wire_start_node: Node | None = None
@@ -596,6 +601,78 @@ class FlowApp:
         self.selected_edge_ids = set()
         self.props_panel.clear()
 
+    def _toggle_select(self, node: Node) -> None:
+        """Ctrl+click: add/remove one node from the current selection."""
+        self._history_boundary()
+        if node.id in self.selected_ids:
+            self.selected_ids.discard(node.id)
+        else:
+            self.selected_ids.add(node.id)
+        self.selected_edge_ids = set()
+        self._sync_props_to_selection()
+
+    def _sync_props_to_selection(self) -> None:
+        """Show the lone selected node's config, or an empty panel when the
+        selection is empty or spans several nodes (the status bar shows the
+        count in that case)."""
+        if len(self.selected_ids) == 1:
+            node = self.nodes_by_id.get(next(iter(self.selected_ids)))
+            if node is not None:
+                self.props_panel.show_node(node)
+                self._update_preview(node)
+                return
+        self.props_panel.clear()
+
+    def _node_world_box(self, node: Node) -> tuple[float, float, float, float]:
+        """World-space (x, y, w, h) footprint used for marquee hit-testing."""
+        if node.kind == "container":
+            return (
+                node.x,
+                node.y,
+                node.params.get("_w", CONTAINER_DEFAULT_W),
+                node.params.get("_h", CONTAINER_DEFAULT_H),
+            )
+        return (node.x, node.y, NODE_W, NODE_H)
+
+    def _select_in_box(
+        self, x0: float, y0: float, x1: float, y1: float, additive: bool
+    ) -> None:
+        """Select every node whose footprint intersects the world-space rect.
+
+        ``additive`` keeps the existing selection (Ctrl+drag); otherwise the
+        rect replaces it. Nodes hidden inside a collapsed container are skipped.
+        """
+        self._history_boundary()
+        lo_x, hi_x = sorted((x0, x1))
+        lo_y, hi_y = sorted((y0, y1))
+        if not additive:
+            self.selected_ids = set()
+        self.selected_edge_ids = set()
+        hidden = _hidden_ids(self)
+        for node in self.nodes:
+            if node.id in hidden:
+                continue
+            bx, by, bw, bh = self._node_world_box(node)
+            if bx <= hi_x and bx + bw >= lo_x and by <= hi_y and by + bh >= lo_y:
+                self.selected_ids.add(node.id)
+        self._sync_props_to_selection()
+
+    def _drag_companions(self, node: Node) -> list[Node]:
+        """Nodes that move alongside ``node`` during a drag: the rest of a
+        multi-node selection, plus the children of any expanded container in
+        the moving set. The primary ``node`` itself is excluded."""
+        moving: dict[str, Node] = {}
+        if len(self.selected_ids) > 1 and node.id in self.selected_ids:
+            for nid in self.selected_ids:
+                if nid != node.id and nid in self.nodes_by_id:
+                    moving[nid] = self.nodes_by_id[nid]
+        for leader in [node, *list(moving.values())]:
+            if leader.kind == "container" and not leader.params.get("collapsed"):
+                for child in self._container_children(leader):
+                    moving.setdefault(child.id, child)
+        moving.pop(node.id, None)
+        return list(moving.values())
+
     # ── Keyboard shortcuts ───────────────────────────────────────────────────
 
     # Widget classes that consume their own key events (typing); bare-key
@@ -653,7 +730,7 @@ class FlowApp:
     def _on_escape_key(self, event):
         if self._typing_focus():
             return None
-        if self.wire_start_node:
+        if self.wire_start_node or self.marquee_start is not None:
             self.controller.reset_interaction()
         self._deselect()
         self.redraw()
