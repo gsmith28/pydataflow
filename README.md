@@ -32,7 +32,8 @@ PyDataFlow presents a node-based canvas (think Alteryx or Tableau Prep, but pure
 
 ### Productivity features
 
-- **Menu bar & shortcuts** — File / Edit / Run / View menus mirror the toolbar. Common actions are bound to keys: Ctrl+S / Ctrl+Shift+S (save / save as), Ctrl+O (open), Ctrl+E (export), F5 or Ctrl+R (run), Ctrl+F (fit), Ctrl+0 (1:1), Ctrl+± (zoom), Delete (remove selection), Escape (cancel wire / deselect). A focus guard keeps the bare keys quiet while you're typing in a field.
+- **Undo / redo** — Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) step through add, delete, move, resize, connect, configure, and clear. A drag or a burst of typing collapses into a single undo step.
+- **Menu bar & shortcuts** — File / Edit / Run / View menus mirror the toolbar. Common actions are bound to keys: Ctrl+Z / Ctrl+Y (undo / redo), Ctrl+S / Ctrl+Shift+S (save / save as), Ctrl+O (open), Ctrl+E (export), F5 or Ctrl+R (run), Ctrl+F (fit), Ctrl+0 (1:1), Ctrl+± (zoom), Delete (remove selection), Escape (cancel wire / deselect). A focus guard keeps the bare keys quiet while you're typing in a field.
 - **Recent files** — File ▸ Open Recent reopens the last 8 projects.
 - **Search the palette** — type in the box above the tool palette to filter; matching categories expand automatically.
 - **On-node badges** — after a run, each node shows its output row count and execution time.
@@ -61,6 +62,7 @@ pydataflow/
 ├── app.py               # FlowApp: main window, palette/properties, orchestration
 ├── canvas_controller.py # Canvas interaction: click/drag/wire, zoom/pan, view framing
 ├── engine.py            # Topological sort + flow execution
+├── history.py           # Undo/redo snapshot stack (tkinter-free)
 ├── renderer.py          # Canvas drawing: nodes, edges, ports, bezier curves
 ├── properties.py        # Right-hand properties panel
 ├── column_inference.py  # Traces upstream nodes to infer available columns

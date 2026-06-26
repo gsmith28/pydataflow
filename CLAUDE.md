@@ -23,6 +23,7 @@ pydataflow/
 ├── app.py               # FlowApp class: orchestrator (window, palette, props, project I/O)
 ├── canvas_controller.py # CanvasController: click/drag/wire, zoom/pan, view framing
 ├── engine.py            # Topological sort + execute_flow()
+├── history.py           # Undo/redo snapshot stack (tkinter-free)
 ├── renderer.py          # Canvas drawing — redraws every frame, no dirty tracking
 ├── properties.py        # Right-hand properties panel, calls tool.build_config()
 ├── column_inference.py  # Traces graph to infer columns without running pipeline

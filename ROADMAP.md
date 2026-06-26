@@ -75,9 +75,9 @@ generated script reproduces the test for the audit file.
 
 ## 5. Canvas and UX improvements
 
-- [~] **Keyboard shortcuts** — shipped: Delete/BackSpace (remove selection), Ctrl+S / Ctrl+Shift+S, Ctrl+O, Ctrl+E, F5 / Ctrl+R (run), Ctrl+F (fit), Ctrl+0 (1:1), Ctrl+± (zoom), Escape (cancel wire / deselect). A focus guard keeps the bare keys from firing while a text field is focused. Still pending: undo/redo (tracked below) and Space-to-pan.
+- [~] **Keyboard shortcuts** — shipped: Delete/BackSpace (remove selection), Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z (undo/redo), Ctrl+S / Ctrl+Shift+S, Ctrl+O, Ctrl+E, F5 / Ctrl+R (run), Ctrl+F (fit), Ctrl+0 (1:1), Ctrl+± (zoom), Escape (cancel wire / deselect). A focus guard keeps the bare keys from firing while a text field is focused. Still pending: Space-to-pan.
 - [ ] **Multi-select** — Ctrl+click or drag-select a region; move or delete multiple nodes at once.
-- [ ] **Undo / redo** — command stack for node add/delete/move/connect. Currently every action is irreversible without "Open" reverting to saved state.
+- [x] **Undo / redo** — snapshot history (Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z) covering add / delete / move / resize / connect / param edits / clear. Drags and bursts of typing coalesce into one step; multi-node deletes undo as one. Tk-free logic lives in `history.py`.
 - [ ] **Minimap** — small overview panel in the corner showing the full canvas with a viewport indicator.
 - [ ] **Auto-layout** — a "tidy layout" button that arranges nodes left-to-right in topological order.
 - [ ] **Edge labels** — show port names on wires when a node has multiple output ports.
