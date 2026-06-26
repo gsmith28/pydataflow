@@ -1210,6 +1210,21 @@ class FlowApp:
     # ── Run ──────────────────────────────────────────────────────────────────
 
     def _on_close(self) -> None:
+        # Guard against losing unsaved work when the window's X button or
+        # File ▸ Exit fires. Save / Don't Save / Cancel:
+        #   Yes  → save, then close only if the save actually completed
+        #   No   → close, discarding changes
+        #   Cancel (or dialog dismissed) → stay open
+        if self._dirty:
+            resp = messagebox.askyesnocancel(
+                "Unsaved changes", "Save changes before closing?"
+            )
+            if resp is None:
+                return
+            if resp:
+                self.save_project()
+                if self._dirty:  # Save As was cancelled — abort the close
+                    return
         settings.set("window_geometry", self.root.winfo_geometry())
         self.root.destroy()
 
