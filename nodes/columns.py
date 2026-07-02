@@ -5,12 +5,10 @@ cleanse, and record id.
 
 from __future__ import annotations
 
-import tkinter as tk
-from tkinter import ttk
-
 import pandas as pd
 
 from nodes.base import BaseTool
+from nodes.config_widgets import ConfigWidgets
 
 _ADD_COL_HELP = (
     "Formula examples (reference columns by name):\n"
@@ -26,7 +24,7 @@ _ADD_COL_HELP = (
 )
 
 
-class SelectColumns(BaseTool):
+class SelectColumns(ConfigWidgets, BaseTool):
     node_type = "select_columns"
     display_name = "Select Columns"
     color = "#2a85c4"
@@ -62,7 +60,7 @@ class SelectColumns(BaseTool):
         return str(cols)[:20]
 
 
-class RenameColumns(BaseTool):
+class RenameColumns(ConfigWidgets, BaseTool):
     node_type = "rename_columns"
     display_name = "Rename Columns"
     color = "#2a85c4"
@@ -70,6 +68,9 @@ class RenameColumns(BaseTool):
     outs = ["data"]
 
     def build_config(self, parent, params, on_change, columns=None):
+        import tkinter as tk
+        from tkinter import ttk
+
         cols = columns if isinstance(columns, list) else []
         params.setdefault("renames", [])
 
@@ -155,7 +156,7 @@ class RenameColumns(BaseTool):
         return f"{n} rename(s)" if n else "not configured"
 
 
-class EditColumns(BaseTool):
+class EditColumns(ConfigWidgets, BaseTool):
     """Change data types of columns (string ↔ numeric ↔ datetime ↔ category)."""
 
     node_type = "edit_columns"
@@ -175,6 +176,8 @@ class EditColumns(BaseTool):
     }
 
     def build_config(self, parent, params, on_change, columns=None):
+        from tkinter import ttk
+
         cols = columns if isinstance(columns, list) else []
         ttk.Label(parent, text="Convert column data types:").grid(
             row=0, column=0, columnspan=2, sticky="w", padx=4, pady=(4, 2)
@@ -254,7 +257,7 @@ class EditColumns(BaseTool):
         return f"{len(c)} conversion(s)" if c else "not configured"
 
 
-class AddColumns(BaseTool):
+class AddColumns(ConfigWidgets, BaseTool):
     node_type = "add_columns"
     display_name = "Add Columns"
     color = "#2a85c4"
@@ -262,6 +265,9 @@ class AddColumns(BaseTool):
     outs = ["data"]
 
     def build_config(self, parent, params, on_change, columns=None):
+        import tkinter as tk
+        from tkinter import ttk
+
         params.setdefault("new_cols", [])
 
         ttk.Label(parent, text="New columns  (name + formula):").grid(
@@ -381,7 +387,7 @@ class AddColumns(BaseTool):
         return f"{n} new column(s)" if n else "not configured"
 
 
-class Cleansing(BaseTool):
+class Cleansing(ConfigWidgets, BaseTool):
     node_type = "cleansing"
     display_name = "Cleansing"
     color = "#2a85c4"
@@ -446,7 +452,7 @@ class Cleansing(BaseTool):
         return ", ".join(ops) if ops else "not configured"
 
 
-class RecordID(BaseTool):
+class RecordID(ConfigWidgets, BaseTool):
     node_type = "record_id"
     display_name = "Record ID"
     color = "#2a85c4"

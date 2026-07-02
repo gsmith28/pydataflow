@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-import tkinter as tk
-from tkinter import ttk
-
 import pandas as pd
 
 from nodes.base import BaseTool
+from nodes.config_widgets import ConfigWidgets
 
 
-class MergeJoin(BaseTool):
+class MergeJoin(ConfigWidgets, BaseTool):
     node_type = "merge_join"
     display_name = "Merge / Join"
     color = "#a03070"
@@ -18,6 +16,9 @@ class MergeJoin(BaseTool):
     outs = ["joined", "left_unmatched", "right_unmatched"]
 
     def build_config(self, parent, params, on_change, columns=None):
+        import tkinter as tk
+        from tkinter import ttk
+
         # columns may be a dict {"left": [...], "right": [...]} or a list
         if isinstance(columns, dict):
             left_cols = columns.get("left", [])
@@ -190,7 +191,7 @@ class MergeJoin(BaseTool):
         return f"{how}  {len(lk)} key(s)" if lk else f"{how} join"
 
 
-class Union(BaseTool):
+class Union(ConfigWidgets, BaseTool):
     node_type = "union"
     display_name = "Union"
     color = "#a03070"
@@ -198,6 +199,8 @@ class Union(BaseTool):
     outs = ["data"]
 
     def build_config(self, parent, params, on_change, columns=None):
+        from tkinter import ttk
+
         self.add_combobox(
             parent, "Match by", "match_by", ["name", "position"], params, on_change, 0
         )
@@ -267,7 +270,7 @@ class Union(BaseTool):
         return f"by {params.get('match_by', 'name')}"
 
 
-class UniqueDuplicate(BaseTool):
+class UniqueDuplicate(ConfigWidgets, BaseTool):
     node_type = "unique_duplicate"
     display_name = "Unique / Duplicate"
     color = "#a03070"

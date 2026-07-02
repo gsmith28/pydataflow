@@ -22,6 +22,7 @@ import random
 import pandas as pd
 
 from nodes.base import BaseTool
+from nodes.config_widgets import ConfigWidgets
 
 
 def _to_int(value: object, default: int) -> int:
@@ -38,7 +39,7 @@ def _to_float(value: object, default: float) -> float:
         return default
 
 
-class Benford(BaseTool):
+class Benford(ConfigWidgets, BaseTool):
     node_type = "benford"
     display_name = "Benford's Law"
     color = "#1f9c8f"
@@ -126,7 +127,7 @@ class Benford(BaseTool):
         return f"{col} ({params.get('digits', 'first')})" if col else "not configured"
 
 
-class Sample(BaseTool):
+class Sample(ConfigWidgets, BaseTool):
     node_type = "sample"
     display_name = "Sample"
     color = "#1f9c8f"
@@ -238,7 +239,7 @@ class Sample(BaseTool):
         return f"{method}, n={n}" if n else method
 
 
-class SequenceGaps(BaseTool):
+class SequenceGaps(ConfigWidgets, BaseTool):
     node_type = "sequence_gaps"
     display_name = "Sequence Gaps"
     color = "#1f9c8f"
@@ -283,7 +284,7 @@ class SequenceGaps(BaseTool):
         return f"in {col}" if col else "not configured"
 
 
-class Stratify(BaseTool):
+class Stratify(ConfigWidgets, BaseTool):
     node_type = "stratify"
     display_name = "Stratify"
     color = "#1f9c8f"
@@ -351,7 +352,7 @@ class Stratify(BaseTool):
         return f"{col} ×{params.get('bands', '10')}" if col else "not configured"
 
 
-class Outliers(BaseTool):
+class Outliers(ConfigWidgets, BaseTool):
     node_type = "outliers"
     display_name = "Outliers"
     color = "#1f9c8f"
@@ -427,7 +428,7 @@ class Outliers(BaseTool):
         return f"{col} ({params.get('method', 'zscore')})" if col else "not configured"
 
 
-class Aging(BaseTool):
+class Aging(ConfigWidgets, BaseTool):
     node_type = "aging"
     display_name = "Aging"
     color = "#1f9c8f"

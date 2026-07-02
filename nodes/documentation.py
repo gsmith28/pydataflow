@@ -6,13 +6,11 @@ ports and never participate in data flow or code export.
 
 from __future__ import annotations
 
-import tkinter as tk
-from tkinter import colorchooser, ttk
-
 from nodes.base import BaseTool
+from nodes.config_widgets import ConfigWidgets
 
 
-class Comment(BaseTool):
+class Comment(ConfigWidgets, BaseTool):
     node_type = "comment"
     display_name = "Comment"
     color = "#5a5a8a"
@@ -42,7 +40,7 @@ class Comment(BaseTool):
         return title[:30] if title else "no title"
 
 
-class Container(BaseTool):
+class Container(ConfigWidgets, BaseTool):
     node_type = "container"
     display_name = "Container"
     color = "#404060"
@@ -51,6 +49,9 @@ class Container(BaseTool):
     is_visual_only = True
 
     def build_config(self, parent, params, on_change, columns=None):
+        import tkinter as tk
+        from tkinter import colorchooser, ttk
+
         self.add_entry(parent, "Title", "title", params, on_change, 0)
         self.add_entry(parent, "Description", "description", params, on_change, 1)
 

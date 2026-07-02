@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-from tkinter import ttk
-
 import pandas as pd
 
 from nodes.base import BaseTool
+from nodes.config_widgets import ConfigWidgets
 
 
-class Summarize(BaseTool):
+class Summarize(ConfigWidgets, BaseTool):
     node_type = "summarize"
     display_name = "Summarize"
     color = "#a06020"
@@ -60,7 +59,7 @@ class Summarize(BaseTool):
         return params.get("scope", "all")
 
 
-class GroupBy(BaseTool):
+class GroupBy(ConfigWidgets, BaseTool):
     node_type = "group_by"
     display_name = "Group By"
     color = "#a06020"
@@ -68,6 +67,8 @@ class GroupBy(BaseTool):
     outs = ["data"]
 
     def build_config(self, parent, params, on_change, columns=None):
+        from tkinter import ttk
+
         self.add_column_multiselect(
             parent, "Group columns", "group_cols", params, on_change, 0, columns or []
         )
@@ -165,7 +166,7 @@ class GroupBy(BaseTool):
         return "not configured"
 
 
-class Pivot(BaseTool):
+class Pivot(ConfigWidgets, BaseTool):
     node_type = "pivot"
     display_name = "Pivot"
     color = "#a06020"
@@ -226,7 +227,7 @@ class Pivot(BaseTool):
         return f"by {idx}" if idx else "not configured"
 
 
-class Unpivot(BaseTool):
+class Unpivot(ConfigWidgets, BaseTool):
     node_type = "unpivot"
     display_name = "Unpivot"
     color = "#a06020"

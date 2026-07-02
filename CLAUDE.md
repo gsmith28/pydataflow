@@ -33,7 +33,8 @@ pydataflow/
 ├── constants.py         # Colours, geometry, CATEGORIES list, TOOL_COLORS
 ├── nodes/
 │   ├── __init__.py      # Registry: get_tool(kind) → BaseTool | None
-│   ├── base.py          # BaseTool abstract class + widget builder helpers
+│   ├── base.py          # BaseTool abstract class — pure, no tkinter (headless-safe)
+│   ├── config_widgets.py# ConfigWidgets mixin — tkinter widget helpers for build_config
 │   ├── input_output.py  # ImportCSV, ImportExcel, ShowTable, ExportCSV, ExportExcel
 │   ├── columns.py       # SelectColumns, RenameColumns, EditColumns, AddColumns, Cleansing, RecordID
 │   ├── rows.py          # FilterRows, Sort, HeadTail
@@ -53,7 +54,14 @@ pydataflow/
 
 ### Tool contract (BaseTool)
 
-Every data-processing node is a `BaseTool` subclass:
+Every data-processing node is a `BaseTool` subclass. Concrete tools inherit
+`ConfigWidgets` too (`class Sort(ConfigWidgets, BaseTool)`): that mixin supplies
+the tkinter widget helpers (`add_entry`, `add_combobox`, …) used inside
+`build_config`. `nodes/base.py` itself imports no tkinter at module scope, and
+each `build_config` that touches tkinter directly imports it locally, so the
+engine (`nodes` + `engine` + `export_script` + `project_io`) imports and runs
+headlessly. `tests/test_headless.py` enforces this in a tkinter-blocked
+subprocess.
 
 ```python
 class BaseTool:

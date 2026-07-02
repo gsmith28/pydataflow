@@ -4,12 +4,10 @@ Row-oriented preparation tools: filter, sort, head/tail.
 
 from __future__ import annotations
 
-import tkinter as tk
-from tkinter import ttk
-
 import pandas as pd
 
 from nodes.base import BaseTool
+from nodes.config_widgets import ConfigWidgets
 
 # ── Filter operator table ────────────────────────────────────────────────────
 _FILTER_OPS = [
@@ -32,7 +30,7 @@ _D2K = {d: k for k, d in _FILTER_OPS}
 _K2D = {k: d for k, d in _FILTER_OPS}
 
 
-class FilterRows(BaseTool):
+class FilterRows(ConfigWidgets, BaseTool):
     node_type = "filter_rows"
     display_name = "Filter Rows"
     color = "#2a85c4"
@@ -40,6 +38,9 @@ class FilterRows(BaseTool):
     outs = ["true", "false"]
 
     def build_config(self, parent, params, on_change, columns=None):
+        import tkinter as tk
+        from tkinter import ttk
+
         cols = columns if isinstance(columns, list) else []
         params.setdefault("conditions", [])
         params.setdefault("logic", "AND")
@@ -244,7 +245,7 @@ class FilterRows(BaseTool):
         return f"{n} condition(s) [{logic}]" if n else "no conditions"
 
 
-class Sort(BaseTool):
+class Sort(ConfigWidgets, BaseTool):
     node_type = "sort"
     display_name = "Sort"
     color = "#2a85c4"
@@ -252,6 +253,8 @@ class Sort(BaseTool):
     outs = ["data"]
 
     def build_config(self, parent, params, on_change, columns=None):
+        from tkinter import ttk
+
         cols = columns if isinstance(columns, list) else []
         fields = [
             {"key": "column", "type": "combobox", "values": cols, "width": 14},
@@ -301,7 +304,7 @@ class Sort(BaseTool):
         return ", ".join(cols[:3]) or "not configured"
 
 
-class HeadTail(BaseTool):
+class HeadTail(ConfigWidgets, BaseTool):
     node_type = "head_tail"
     display_name = "Head / Tail"
     color = "#2a85c4"

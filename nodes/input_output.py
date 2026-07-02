@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 import os
-from tkinter import ttk
 
 import pandas as pd
 
 from constants import DELIM_MAP
 from nodes.base import BaseTool
+from nodes.config_widgets import ConfigWidgets
 
 
-class ImportCSV(BaseTool):
+class ImportCSV(ConfigWidgets, BaseTool):
     node_type = "import_csv"
     display_name = "Import CSV"
     color = "#2d9e5a"
@@ -64,7 +64,7 @@ class ImportCSV(BaseTool):
         return os.path.basename(p) if p else "no file"
 
 
-class ImportExcel(BaseTool):
+class ImportExcel(ConfigWidgets, BaseTool):
     node_type = "import_excel"
     display_name = "Import Excel"
     color = "#2d9e5a"
@@ -105,7 +105,7 @@ class ImportExcel(BaseTool):
         return os.path.basename(p) if p else "no file"
 
 
-class ShowTable(BaseTool):
+class ShowTable(ConfigWidgets, BaseTool):
     node_type = "show_table"
     display_name = "Show Table"
     color = "#2d9e5a"
@@ -113,6 +113,8 @@ class ShowTable(BaseTool):
     outs = ["data"]
 
     def build_config(self, parent, params, on_change, columns=None):
+        from tkinter import ttk
+
         ttk.Label(parent, text="Opens a pop-out data viewer\nwhen the flow is run.").grid(
             row=0, column=0, columnspan=2, sticky="w", padx=4, pady=4
         )
@@ -136,7 +138,7 @@ class ShowTable(BaseTool):
         return f"max {params.get('max_rows', 500)} rows"
 
 
-class ExportCSV(BaseTool):
+class ExportCSV(ConfigWidgets, BaseTool):
     node_type = "export_csv"
     display_name = "Export CSV"
     color = "#2d9e5a"
@@ -180,7 +182,7 @@ class ExportCSV(BaseTool):
         return os.path.basename(p) if p else "no file"
 
 
-class ExportExcel(BaseTool):
+class ExportExcel(ConfigWidgets, BaseTool):
     node_type = "export_excel"
     display_name = "Export Excel"
     color = "#2d9e5a"
