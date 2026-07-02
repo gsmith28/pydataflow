@@ -21,8 +21,8 @@ import random
 
 import pandas as pd
 
-from nodes.base import BaseTool
-from nodes.config_widgets import ConfigWidgets
+from pydataflow.nodes.base import BaseTool
+from pydataflow.nodes.config_widgets import ConfigWidgets
 
 
 def _to_int(value: object, default: int) -> int:

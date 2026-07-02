@@ -8,7 +8,7 @@ tests skip automatically when no display is available (e.g. headless CI). The
 shared ``flowapp`` / ``_app`` fixtures live in tests/conftest.py.
 """
 
-from history import History
+from pydataflow.history import History
 
 
 def test_empty_history_has_nothing_to_do():

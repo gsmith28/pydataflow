@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import tkinter as tk
 
-from constants import (
+from pydataflow.constants import (
     CONTAINER_DEFAULT_H,
     CONTAINER_DEFAULT_W,
     DIM_FG,
@@ -31,7 +31,7 @@ from constants import (
     SELECT_OUTLINE,
     TITLE_H,
 )
-from nodes import get_tool
+from pydataflow.nodes import get_tool
 
 
 def bezier_pts(p0, p1, p2, p3, steps: int = 20) -> list:

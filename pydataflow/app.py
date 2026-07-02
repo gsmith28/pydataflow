@@ -5,11 +5,9 @@ import os
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-import export_script
-import project_io
-import settings
-from canvas_controller import CanvasController
-from constants import (
+from pydataflow import export_script, project_io, settings
+from pydataflow.canvas_controller import CanvasController
+from pydataflow.constants import (
     CANVAS_BG,
     CATEGORIES,
     CONTAINER_DEFAULT_H,
@@ -24,11 +22,11 @@ from constants import (
     TEXT_FG,
     TOOL_COLORS,
 )
-from engine import Edge, Node, execute_flow
-from history import History
-from nodes import all_tools, get_tool
-from properties import PropertiesPanel
-from renderer import Renderer, _hidden_ids
+from pydataflow.engine import Edge, Node, execute_flow
+from pydataflow.history import History
+from pydataflow.nodes import all_tools, get_tool
+from pydataflow.properties import PropertiesPanel
+from pydataflow.renderer import Renderer, _hidden_ids
 
 
 class FlowApp:

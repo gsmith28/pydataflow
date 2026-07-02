@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from engine import Edge, Node
-from project_io import FORMAT_VERSION, deserialize, load_project, save_project, serialize
+from pydataflow.engine import Edge, Node
+from pydataflow.project_io import FORMAT_VERSION, deserialize, load_project, save_project, serialize
 
 
 def test_round_trip(tmp_path):

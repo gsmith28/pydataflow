@@ -124,7 +124,7 @@ class ConfigWidgets:
         import tkinter as tk
         from tkinter import filedialog, ttk
 
-        import settings
+        from pydataflow import settings
 
         var = tk.StringVar(value=str(params.get(key, "")))
 

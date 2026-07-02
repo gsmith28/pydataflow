@@ -1,7 +1,7 @@
 """Tests for column_inference.py — upstream column propagation."""
 
-from column_inference import infer_columns
-from engine import Edge, Node
+from pydataflow.column_inference import infer_columns
+from pydataflow.engine import Edge, Node
 
 
 def test_select_columns_forwards_selection():

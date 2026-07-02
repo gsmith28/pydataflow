@@ -9,7 +9,7 @@ import pytest
 
 @pytest.fixture
 def fresh_settings(tmp_path, monkeypatch):
-    import settings
+    import pydataflow.settings as settings
 
     monkeypatch.setattr(settings, "_APP_DIR", tmp_path)
     monkeypatch.setattr(settings, "_SETTINGS_PATH", tmp_path / "settings.json")

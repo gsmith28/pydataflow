@@ -47,7 +47,7 @@ def _app():
     initialise (e.g. headless CI)."""
     pytest.importorskip("tkinter")
     try:
-        import app
+        import pydataflow.app as app
 
         a = app.FlowApp()
     except Exception as e:  # TclError when no display, etc.

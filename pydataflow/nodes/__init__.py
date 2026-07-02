@@ -8,7 +8,7 @@ Imports all built-in tool classes, instantiates them, and exposes:
 To register a new tool: add it to the import list and to _tools below.
 """
 
-from nodes.audit import (
+from pydataflow.nodes.audit import (
     Aging,
     Benford,
     Outliers,
@@ -16,7 +16,7 @@ from nodes.audit import (
     SequenceGaps,
     Stratify,
 )
-from nodes.columns import (
+from pydataflow.nodes.columns import (
     AddColumns,
     Cleansing,
     EditColumns,
@@ -24,11 +24,11 @@ from nodes.columns import (
     RenameColumns,
     SelectColumns,
 )
-from nodes.documentation import Comment, Container
-from nodes.input_output import ExportCSV, ExportExcel, ImportCSV, ImportExcel, ShowTable
-from nodes.join import MergeJoin, Union, UniqueDuplicate
-from nodes.rows import FilterRows, HeadTail, Sort
-from nodes.transform import GroupBy, Pivot, Summarize, Unpivot
+from pydataflow.nodes.documentation import Comment, Container
+from pydataflow.nodes.input_output import ExportCSV, ExportExcel, ImportCSV, ImportExcel, ShowTable
+from pydataflow.nodes.join import MergeJoin, Union, UniqueDuplicate
+from pydataflow.nodes.rows import FilterRows, HeadTail, Sort
+from pydataflow.nodes.transform import GroupBy, Pivot, Summarize, Unpivot
 
 _tools: list = [
     ImportCSV(),

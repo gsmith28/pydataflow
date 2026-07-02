@@ -17,7 +17,7 @@ from collections.abc import Callable
 
 import pandas as pd
 
-from nodes import get_tool
+from pydataflow.nodes import get_tool
 
 # Above this row count a node logs a performance hint; 0 rows logs a
 # misconfiguration hint. Both are advisory — execution is never blocked.

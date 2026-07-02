@@ -6,9 +6,9 @@ import os
 
 import pandas as pd
 
-from constants import DELIM_MAP
-from nodes.base import BaseTool
-from nodes.config_widgets import ConfigWidgets
+from pydataflow.constants import DELIM_MAP
+from pydataflow.nodes.base import BaseTool
+from pydataflow.nodes.config_widgets import ConfigWidgets
 
 
 class ImportCSV(ConfigWidgets, BaseTool):

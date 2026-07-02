@@ -42,7 +42,7 @@ def _cols_from_node(node, port: str, nodes_by_id: dict, edges: list, visited: se
     visited.add(node.id)
 
 
-    from nodes import get_tool
+    from pydataflow.nodes import get_tool
 
     # 1. Live result
     if node.result and isinstance(node.result, dict):
@@ -61,7 +61,7 @@ def _cols_from_node(node, port: str, nodes_by_id: dict, edges: list, visited: se
             try:
                 import pandas as pd
 
-                from constants import DELIM_MAP
+                from pydataflow.constants import DELIM_MAP
 
                 dm = node.params.get("delimiter", "comma")
                 sep = DELIM_MAP.get(dm, node.params.get("custom_delim", ",") or ",")

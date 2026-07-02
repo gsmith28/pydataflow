@@ -42,11 +42,11 @@ else:
     raise SystemExit(3)
 
 # None of these may import tkinter at module scope.
-import engine  # noqa: E402,F401
-import export_script  # noqa: E402,F401
-import project_io  # noqa: E402,F401
-import nodes  # noqa: E402
-from nodes import all_tools, get_tool  # noqa: E402
+import pydataflow.engine  # noqa: E402,F401
+import pydataflow.export_script  # noqa: E402,F401
+import pydataflow.project_io  # noqa: E402,F401
+import pydataflow.nodes  # noqa: E402
+from pydataflow.nodes import all_tools, get_tool  # noqa: E402
 
 # Importing the registry instantiates all 29 tools — none may touch tkinter.
 tools = all_tools()

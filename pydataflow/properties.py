@@ -12,9 +12,9 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import ttk
 
-from column_inference import infer_columns
-from constants import DIM_FG, PANEL_BG, RESULT_OUTLINE
-from nodes import get_tool
+from pydataflow.column_inference import infer_columns
+from pydataflow.constants import DIM_FG, PANEL_BG, RESULT_OUTLINE
+from pydataflow.nodes import get_tool
 
 
 class PropertiesPanel:

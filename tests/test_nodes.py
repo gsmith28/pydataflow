@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from nodes import get_tool
+from pydataflow.nodes import get_tool
 
 # ---------------------------------------------------------------------------
 # Helpers

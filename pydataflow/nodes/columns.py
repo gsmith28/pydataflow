@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import pandas as pd
 
-from nodes.base import BaseTool
-from nodes.config_widgets import ConfigWidgets
+from pydataflow.nodes.base import BaseTool
+from pydataflow.nodes.config_widgets import ConfigWidgets
 
 _ADD_COL_HELP = (
     "Formula examples (reference columns by name):\n"

@@ -4,7 +4,7 @@ import tkinter as tk
 import types
 from typing import TYPE_CHECKING
 
-from constants import (
+from pydataflow.constants import (
     CONTAINER_DEFAULT_H,
     CONTAINER_DEFAULT_W,
     NODE_H,
@@ -12,10 +12,10 @@ from constants import (
     PANEL_BG,
     TEXT_FG,
 )
-from nodes import get_tool
+from pydataflow.nodes import get_tool
 
 if TYPE_CHECKING:
-    from app import FlowApp
+    from pydataflow.app import FlowApp
 
 
 class CanvasController:

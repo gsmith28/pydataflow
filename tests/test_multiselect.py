@@ -10,7 +10,7 @@ import types
 
 import pytest
 
-from constants import NODE_H, NODE_W
+from pydataflow.constants import NODE_H, NODE_W
 
 
 def _ev(x, y, state=0):

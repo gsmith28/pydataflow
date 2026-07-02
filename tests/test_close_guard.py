@@ -19,7 +19,7 @@ def _patch(flowapp, monkeypatch, answer, *, save_clears=True):
     (True / False / None). ``save_clears`` mimics whether the save actually
     completed (a cancelled Save As leaves the project dirty).
     """
-    import app as app_module
+    import pydataflow.app as app_module
 
     rec = {"asked": False, "saved": False, "destroyed": False}
 

@@ -6,8 +6,8 @@ ports and never participate in data flow or code export.
 
 from __future__ import annotations
 
-from nodes.base import BaseTool
-from nodes.config_widgets import ConfigWidgets
+from pydataflow.nodes.base import BaseTool
+from pydataflow.nodes.config_widgets import ConfigWidgets
 
 
 class Comment(ConfigWidgets, BaseTool):

@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "pydataflow"
 version = "0.1.0"
@@ -12,7 +16,7 @@ dependencies = [
 ]
 
 [project.scripts]
-pydataflow = "main:main"
+pydataflow = "pydataflow.__main__:main"
 
 [project.optional-dependencies]
 dev = [
@@ -20,6 +24,12 @@ dev = [
     "pytest-cov>=5.0",
     "ruff>=0.4",
 ]
+
+# ---------------------------------------------------------------------------
+# Setuptools — package discovery (ship the pydataflow package, not tests/)
+# ---------------------------------------------------------------------------
+[tool.setuptools.packages.find]
+include = ["pydataflow*"]
 
 # ---------------------------------------------------------------------------
 # Ruff — linting + formatting
@@ -55,8 +65,7 @@ addopts = "--tb=short"
 # Coverage
 # ---------------------------------------------------------------------------
 [tool.coverage.run]
-source = ["."]
-omit = ["tests/*", "backend/*"]
+source = ["pydataflow"]
 
 [tool.coverage.report]
 show_missing = true

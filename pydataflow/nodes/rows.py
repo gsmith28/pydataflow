@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import pandas as pd
 
-from nodes.base import BaseTool
-from nodes.config_widgets import ConfigWidgets
+from pydataflow.nodes.base import BaseTool
+from pydataflow.nodes.config_widgets import ConfigWidgets
 
 # ── Filter operator table ────────────────────────────────────────────────────
 _FILTER_OPS = [

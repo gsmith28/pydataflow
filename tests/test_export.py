@@ -1,7 +1,7 @@
 """Tests for export_script.py — Python code generation."""
 
-from engine import Edge, Node
-from export_script import generate_python
+from pydataflow.engine import Edge, Node
+from pydataflow.export_script import generate_python
 
 
 def _csv_node(path: str) -> Node:

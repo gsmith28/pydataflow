@@ -11,42 +11,51 @@ A **local desktop data pipeline builder** written in Python. The user drags tool
 - GUI: tkinter (stdlib) — no web server, no Electron
 - Data engine: pandas
 - Format: pipelines saved as `.json`
-- Entry point: `python main.py`
+- Entry point: `python -m pydataflow` (or `pydataflow` after `pip install`; `python main.py` still works from a source checkout)
 
 ---
 
 ## Repository layout
 
 ```
-pydataflow/
-├── main.py              # Entry point — boots FlowApp
-├── app.py               # FlowApp class: orchestrator (window, palette, props, project I/O)
-├── canvas_controller.py # CanvasController: click/drag/wire, zoom/pan, view framing
-├── engine.py            # Topological sort + execute_flow()
-├── history.py           # Undo/redo snapshot stack (tkinter-free)
-├── renderer.py          # Canvas drawing — redraws every frame, no dirty tracking
-├── properties.py        # Right-hand properties panel, calls tool.build_config()
-├── column_inference.py  # Traces graph to infer columns without running pipeline
-├── project_io.py        # save_project() / load_project() — JSON format v3
-├── settings.py          # Per-user prefs (window, last dir, palette) → ~/.pydataflow/
-├── export_script.py     # generate_python() — emits standalone pandas .py
-├── constants.py         # Colours, geometry, CATEGORIES list, TOOL_COLORS
-├── nodes/
-│   ├── __init__.py      # Registry: get_tool(kind) → BaseTool | None
-│   ├── base.py          # BaseTool abstract class — pure, no tkinter (headless-safe)
-│   ├── config_widgets.py# ConfigWidgets mixin — tkinter widget helpers for build_config
-│   ├── input_output.py  # ImportCSV, ImportExcel, ShowTable, ExportCSV, ExportExcel
-│   ├── columns.py       # SelectColumns, RenameColumns, EditColumns, AddColumns, Cleansing, RecordID
-│   ├── rows.py          # FilterRows, Sort, HeadTail
-│   ├── join.py          # MergeJoin, Union, UniqueDuplicate
-│   ├── transform.py     # Summarize, GroupBy, Pivot, Unpivot
-│   ├── audit.py         # Benford, Sample, SequenceGaps, Stratify, Outliers, Aging
-│   └── documentation.py # Comment, Container (visual-only, no data flow)
-├── tests/               # pytest suite
-├── pyproject.toml       # Deps: pandas>=2.0, openpyxl>=3.1; ruff; pytest
-├── README.md            # Developer quickstart + architecture
-└── ROADMAP.md           # Planned enhancements
+claudecode_pydataflow/        # repo root
+├── main.py                    # Thin launcher shim → pydataflow.__main__:main
+├── pyproject.toml             # Deps + packaging (setuptools), ruff, pytest, coverage
+├── README.md                  # Developer quickstart + architecture
+├── ROADMAP.md                 # Planned enhancements
+├── tests/                     # pytest suite (outside the package)
+└── pydataflow/                # The installable package (python -m pydataflow)
+    ├── __init__.py            # Package marker + __version__
+    ├── __main__.py            # Entry point — main() boots FlowApp (GUI imported lazily)
+    ├── app.py                 # FlowApp class: orchestrator (window, palette, props, project I/O)
+    ├── canvas_controller.py   # CanvasController: click/drag/wire, zoom/pan, view framing
+    ├── engine.py              # Topological sort + execute_flow()
+    ├── history.py             # Undo/redo snapshot stack (tkinter-free)
+    ├── renderer.py            # Canvas drawing — redraws every frame, no dirty tracking
+    ├── properties.py          # Right-hand properties panel, calls tool.build_config()
+    ├── column_inference.py    # Traces graph to infer columns without running pipeline
+    ├── project_io.py          # save_project() / load_project() — JSON format v3
+    ├── settings.py            # Per-user prefs (window, last dir, palette) → ~/.pydataflow/
+    ├── export_script.py       # generate_python() — emits standalone pandas .py
+    ├── constants.py           # Colours, geometry, CATEGORIES list, TOOL_COLORS
+    └── nodes/
+        ├── __init__.py        # Registry: get_tool(kind) → BaseTool | None
+        ├── base.py            # BaseTool abstract class — pure, no tkinter (headless-safe)
+        ├── config_widgets.py  # ConfigWidgets mixin — tkinter widget helpers for build_config
+        ├── input_output.py    # ImportCSV, ImportExcel, ShowTable, ExportCSV, ExportExcel
+        ├── columns.py         # SelectColumns, RenameColumns, EditColumns, AddColumns, Cleansing, RecordID
+        ├── rows.py            # FilterRows, Sort, HeadTail
+        ├── join.py            # MergeJoin, Union, UniqueDuplicate
+        ├── transform.py       # Summarize, GroupBy, Pivot, Unpivot
+        ├── audit.py           # Benford, Sample, SequenceGaps, Stratify, Outliers, Aging
+        └── documentation.py   # Comment, Container (visual-only, no data flow)
 ```
+
+All internal imports are **package-absolute** (`from pydataflow.engine import …`,
+`from pydataflow.nodes import get_tool`). Tests import the same way;
+`tests/conftest.py` puts the repo root on `sys.path`, so the suite runs without an
+editable install (though `pip install -e .` also works and adds the `pydataflow`
+console script).
 
 ---
 
@@ -140,16 +149,18 @@ cannot be resized smaller than it.
 
 ## Things NOT to do
 
-- **Do not move files into a package** — imports use `sys.path.insert` at the root level. Restructuring would break all relative imports.
-- **Do not add pip dependencies** beyond what's in `pyproject.toml` without updating it.
+- **Do not add pip dependencies** beyond what's in `pyproject.toml` without updating it — PyDataFlow is deliberately "just Python": stdlib tkinter + pandas + openpyxl.
+- **Keep imports package-absolute** — a module inside `pydataflow/` imports its siblings as `from pydataflow.<mod> import …`, never bare `from <mod> import …`. Bare imports only resolve by accident in some run modes and break in others.
 
 ---
 
 ## How to run
 
 ```bash
-python main.py
+python -m pydataflow        # or, after `pip install -e .`:  pydataflow
 ```
+
+`python main.py` also works from a source checkout (thin shim → `pydataflow.__main__:main`).
 
 ## How to test
 

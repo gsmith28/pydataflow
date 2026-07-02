@@ -2,7 +2,7 @@
 
 import pytest
 
-from engine import Edge, Node, execute_flow, topological_sort
+from pydataflow.engine import Edge, Node, execute_flow, topological_sort
 
 # ---------------------------------------------------------------------------
 # topological_sort
