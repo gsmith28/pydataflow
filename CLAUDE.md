@@ -118,8 +118,18 @@ FlowApp.run_flow()
        └─ for node in order:
             inputs = {dst_port: upstream_outputs[src_port]}
             out = tool.execute(node.params, inputs, log)
-            node.result = out   # stored for preview/properties panel
+            node.result = out     # stored for preview/properties panel
+            node.status = "ok"    # or "failed" / "skipped" / "disabled"
 ```
+
+A tool that raises is caught, wrapped in `FlowExecutionError` (node_id / kind /
+message), logged at error level, and marked `status="failed"` — the run does
+**not** abort. Any node with a failed (or already-skipped) node upstream is
+**skipped** (`status="skipped"`, logged "skipped (upstream error in kind/id)")
+instead of executed, so descendants of a failure don't emit misleading "no
+input" errors; independent branches still run. `node.status` drives the red
+outline on a failed node (renderer) and the run-log summary (app.py); the CLI
+exit code keys off error-level log lines.
 
 ### Coordinate system
 

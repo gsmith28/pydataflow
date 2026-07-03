@@ -275,6 +275,8 @@ class Renderer:
 
         if sel:
             outline, lw = SELECT_OUTLINE, 2
+        elif node.status == "failed":
+            outline, lw = "#e05252", 2
         elif has_result:
             outline, lw = RESULT_OUTLINE, 1
         else:

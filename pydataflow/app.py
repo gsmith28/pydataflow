@@ -932,7 +932,17 @@ class FlowApp:
         self._log("Running flow…")
         try:
             execute_flow(self.nodes, self.edges, log=self._log)
-            self._log("Done ✓")
+            failed = sum(1 for n in self.nodes if n.status == "failed")
+            skipped = sum(1 for n in self.nodes if n.status == "skipped")
+            if failed:
+                bits = [f"{failed} failed"]
+                if skipped:
+                    bits.append(f"{skipped} skipped")
+                self._log(f"Done with errors — {', '.join(bits)}.", "error")
+            elif skipped:
+                self._log(f"Done ✓ ({skipped} skipped).")
+            else:
+                self._log("Done ✓")
         except Exception as e:
             self._log(f"Flow failed: {e}", "error")
         self.redraw()

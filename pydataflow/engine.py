@@ -5,7 +5,12 @@ Provides two public functions:
   - topological_sort(nodes, edges) → ordered list of nodes (raises on cycles)
   - execute_flow(nodes, edges, log) → runs all non-disabled nodes in dependency order
 
-Each node's output is stored on node.result as dict[port_name, DataFrame].
+Each node's output is stored on node.result as dict[port_name, DataFrame], and
+its outcome on node.status ("ok" / "failed" / "skipped" / "disabled" / None).
+A tool failure is wrapped in FlowExecutionError and logged, but does not abort
+the run: nodes downstream of a failure are skipped (not executed), so they
+report an honest "skipped (upstream error…)" rather than a misleading "no
+input" error, while independent branches still run.
 """
 
 from __future__ import annotations
@@ -24,8 +29,36 @@ from pydataflow.nodes import get_tool
 WARN_LARGE_ROWS = 1_000_000
 
 
+class FlowExecutionError(Exception):
+    """A tool failed during ``execute_flow``.
+
+    Carries the identifying context (``node_id``, ``kind``) alongside the raw
+    ``message`` so callers — the run log, the GUI, the CLI — can render a clear,
+    attributable error instead of a bare exception string. ``execute_flow``
+    catches tool exceptions and wraps them in this type; it does not re-raise
+    (a single failed node no longer aborts the whole run — see the skip logic).
+    """
+
+    def __init__(self, node_id: str, kind: str, message: str) -> None:
+        self.node_id = node_id
+        self.kind = kind
+        self.message = message
+        super().__init__(f"[{kind}] Error: {message}")
+
+
 class Node:
-    __slots__ = ("id", "kind", "x", "y", "params", "result", "disabled", "annotation", "exec_ms")
+    __slots__ = (
+        "id",
+        "kind",
+        "x",
+        "y",
+        "params",
+        "result",
+        "disabled",
+        "annotation",
+        "exec_ms",
+        "status",
+    )
 
     def __init__(
         self,
@@ -48,6 +81,10 @@ class Node:
         # Wall-clock milliseconds for the last execute() of this node (or None
         # if it has not run / was skipped / errored). Drives the on-node badge.
         self.exec_ms: float | None = None
+        # Outcome of the last execute_flow: None (not run), "ok", "failed",
+        # "skipped" (a transitive upstream failed), or "disabled". Drives the
+        # red outline on a failed node and the run-log summary.
+        self.status: str | None = None
 
 
 class Edge:
@@ -100,12 +137,18 @@ def execute_flow(
 ) -> dict:
     """Run all non-disabled nodes in topological order.
 
-    Each node's result dict is stored on node.result after execution.
-    On tool error the node is skipped and the error is logged; downstream
-    nodes receive no input from that port and will likely also fail.
+    Each node's result dict is stored on node.result after execution, and its
+    outcome on node.status ("ok" / "failed" / "skipped" / "disabled" / None).
 
-    Returns a dict mapping node_id → output dict (same as node.result).
-    Raises ValueError if the graph contains a cycle.
+    A tool failure is wrapped in :class:`FlowExecutionError`, logged at error
+    level, and recorded — but does not abort the run. Any node with a failed
+    (or already-skipped) node anywhere upstream is itself **skipped** rather
+    than executed, so its descendants report an honest "skipped (upstream
+    error…)" instead of a misleading "no input" error. Independent branches
+    still run to completion.
+
+    Returns a dict mapping node_id → output dict (only nodes that produced
+    output appear). Raises ValueError if the graph contains a cycle.
     """
 
     def _log(msg: str, level: str = "info") -> None:
@@ -113,6 +156,9 @@ def execute_flow(
             log(msg, level)
 
     results: dict[str, dict] = {}
+    by_id = {n.id: n for n in nodes}
+    failed: set[str] = set()  # nodes whose tool raised (or was unknown)
+    skipped: set[str] = set()  # nodes skipped due to a failed transitive upstream
 
     try:
         ordered = topological_sort(nodes, edges)
@@ -130,11 +176,33 @@ def execute_flow(
             _log(f"[{node.kind}] skipped (disabled)")
             node.result = None
             node.exec_ms = None
+            node.status = "disabled"
+            continue
+
+        # Skip if any direct upstream failed or was itself skipped. Because we
+        # walk in topological order, this propagates transitively: the child of
+        # a skipped node is skipped too.
+        blocker = next(
+            (src for src, _sp, _dp in edge_map.get(node.id, []) if src in failed or src in skipped),
+            None,
+        )
+        if blocker is not None:
+            up = by_id.get(blocker)
+            up_desc = f"{up.kind}/{blocker}" if up else blocker
+            _log(f"[{node.kind}] skipped (upstream error in {up_desc})", "warning")
+            node.result = None
+            node.exec_ms = None
+            node.status = "skipped"
+            skipped.add(node.id)
             continue
 
         tool = get_tool(node.kind)
         if tool is None:
             _log(f"Unknown tool type: {node.kind}", "error")
+            node.result = None
+            node.exec_ms = None
+            node.status = "failed"
+            failed.add(node.id)
             continue
 
         # Gather inputs
@@ -149,11 +217,15 @@ def execute_flow(
         try:
             out = tool.execute(node.params, inputs, _log)
         except Exception as e:
-            _log(f"[{node.kind}] Error: {e}", "error")
+            err = FlowExecutionError(node.id, node.kind, str(e))
+            _log(str(err), "error")
             node.result = None
             node.exec_ms = None
+            node.status = "failed"
+            failed.add(node.id)
             continue
         node.exec_ms = (time.perf_counter() - start) * 1000.0
+        node.status = "ok"
 
         # Normalise output
         if isinstance(out, pd.DataFrame):
