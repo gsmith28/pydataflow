@@ -16,17 +16,17 @@ These are not visible to users but make the codebase safer to extend.
 - [x] **Split `app.py`** — canvas interaction (click/drag/wire, zoom/pan, view framing) extracted to `canvas_controller.py`; `app.py` keeps graph ops, palette/properties UI, and project I/O. Verified by manual click-test (GUI has no automated coverage). Further splits (e.g. project I/O) remain possible.
 - [x] **Split `nodes/preparation.py`** — split by concern into `nodes/columns.py` (select, rename, retype, derive, cleanse, record id) and `nodes/rows.py` (filter, sort, head/tail).
 - [ ] **Typed `node.params`** — currently `dict[str, Any]`. Defining per-tool param dataclasses (or TypedDicts) would enable validation and IDE completion.
-- [ ] **Custom exception type** — replace bare `raise ValueError(...)` in tool execute methods with a `FlowExecutionError` that carries the node ID, enabling better error display.
+- [x] **Custom exception type** — tool failures are wrapped in a `FlowExecutionError` (`engine.py`) carrying `node_id` / `kind` / `message`. The engine records a per-node `status` (ok / failed / skipped / disabled) and skips nodes downstream of a failure instead of letting them fail with misleading "no input" errors. (Tool `execute` methods still raise `ValueError`; the engine wraps them.)
 
 ---
 
 ## 2. Test coverage
 
-- [ ] **`tests/test_engine.py`** — topological sort (linear chain, diamond, cycle detection), execute_flow (correct order, disabled nodes, error propagation)
-- [ ] **`tests/test_nodes.py`** — execute() for each tool class with representative inputs
-- [ ] **`tests/test_export.py`** — generate_python() round-trip: build a small graph, export, exec the output, compare DataFrames
-- [ ] **`tests/test_project_io.py`** — save/load round-trip, version field, malformed JSON
-- [ ] **`tests/test_column_inference.py`** — column propagation through select, filter, join
+- [x] **`tests/test_engine.py`** — topological sort (single, linear, diamond, cycle detection) and execute_flow (order, disabled nodes, unknown tool, and a diamond where one branch fails so its descendants are skipped while the independent branch runs).
+- [x] **`tests/test_nodes.py`** — execute() for each tool class with representative inputs.
+- [x] **`tests/test_export.py`** — generate_python() round-trip: build a small graph, export, exec the output, compare DataFrames.
+- [x] **`tests/test_project_io.py`** — save/load round-trip, version validation (missing / non-integer / newer), malformed JSON, unknown node kind.
+- [x] **`tests/test_column_inference.py`** — column propagation through select, rename, and join.
 - [x] **CI via GitHub Actions** — runs `ruff check` and `pytest` on every push and PR (`.github/workflows/ci.yml`).
 
 ---
@@ -105,7 +105,7 @@ generated script reproduces the test for the audit file.
 
 - [ ] **Export to Jupyter notebook** — generate a `.ipynb` with cells per node, markdown explanations, and inline previews.
 - [ ] **Export to SQL** — where possible, generate equivalent SQL instead of pandas code.
-- [ ] **Pipeline sharing** — a CLI mode: `python main.py --run pipeline.json --input data.csv --output result.csv` (headless execution).
+- [x] **Pipeline sharing (headless CLI)** — `pydataflow run pipeline.json [--quiet]` executes a saved pipeline with a stdout logger and exits non-zero if any node errored; `pydataflow export pipeline.json -o script.py` emits the standalone pandas script. Neither path imports tkinter, so saved pipelines can be re-performed in CI / cron.
 - [ ] **Pipeline parameters** — designate certain node params as "runtime parameters" that can be overridden on the CLI or via a launch dialog.
 
 ---

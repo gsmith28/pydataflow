@@ -71,32 +71,37 @@ PyDataFlow presents a node-based canvas (think Alteryx or Tableau Prep, but pure
 ## Project layout
 
 ```
-pydataflow/
-├── main.py              # Entry point — boots FlowApp
-├── app.py               # FlowApp: main window, palette/properties, orchestration
-├── canvas_controller.py # Canvas interaction: click/drag/wire, zoom/pan, view framing
-├── engine.py            # Topological sort + flow execution
-├── history.py           # Undo/redo snapshot stack (tkinter-free)
-├── renderer.py          # Canvas drawing: nodes, edges, ports, bezier curves
-├── properties.py        # Right-hand properties panel
-├── column_inference.py  # Traces upstream nodes to infer available columns
-├── project_io.py        # Save/load .json project files
-├── settings.py          # Per-user prefs persisted to ~/.pydataflow/settings.json
-├── export_script.py     # Generate standalone pandas .py scripts
-├── constants.py         # UI colours, geometry, tool categories
-├── nodes/
-│   ├── __init__.py      # Tool registry: get_tool(), all_tools()
-│   ├── base.py          # BaseTool abstract class + widget helpers
-│   ├── input_output.py  # Import/export tools
-│   ├── columns.py       # Column tools: select, rename, retype, derive, cleanse, record id
-│   ├── rows.py          # Row tools: filter, sort, head/tail
-│   ├── join.py          # Merge, union, deduplication tools
-│   ├── transform.py     # Aggregation and pivot tools
-│   ├── audit.py         # Audit analytics: Benford, sampling, gaps, stratify, outliers, aging
-│   └── documentation.py # Comment and Container (visual only)
-├── tests/               # pytest test suite
-├── pyproject.toml       # Project metadata, dependencies, tool config
-└── backend/             # ⚠ Prior NiceGUI/FastAPI prototype — not active
+claudecode_pydataflow/       # repo root
+├── main.py                  # Thin launcher shim → pydataflow.cli:main
+├── pyproject.toml           # Project metadata, dependencies, tool config
+├── LICENSE                  # MIT
+├── tests/                   # pytest test suite (outside the package)
+└── pydataflow/              # The installable package (python -m pydataflow)
+    ├── __init__.py          # Package marker + __version__
+    ├── __main__.py          # `python -m pydataflow` shim → cli.main()
+    ├── cli.py               # argparse dispatch: GUI (default) / run / export — tkinter-free
+    ├── app.py               # FlowApp: main window, palette/properties, orchestration
+    ├── canvas_controller.py # Canvas interaction: click/drag/wire, zoom/pan, view framing
+    ├── engine.py            # Topological sort + flow execution + per-node status
+    ├── history.py           # Undo/redo snapshot stack (tkinter-free)
+    ├── renderer.py          # Canvas drawing: nodes, edges, ports, bezier curves
+    ├── properties.py        # Right-hand properties panel
+    ├── column_inference.py  # Traces upstream nodes to infer available columns
+    ├── project_io.py        # Save/load + validate .json project files
+    ├── settings.py          # Per-user prefs persisted to ~/.pydataflow/settings.json
+    ├── export_script.py     # Generate standalone pandas .py scripts
+    ├── constants.py         # UI colours, geometry, tool categories
+    └── nodes/
+        ├── __init__.py      # Tool registry: get_tool(), all_tools()
+        ├── base.py          # BaseTool abstract class — pure, no tkinter
+        ├── config_widgets.py# ConfigWidgets mixin — tkinter widget helpers
+        ├── input_output.py  # Import/export tools
+        ├── columns.py       # Column tools: select, rename, retype, derive, cleanse, record id
+        ├── rows.py          # Row tools: filter, sort, head/tail
+        ├── join.py          # Merge, union, deduplication tools
+        ├── transform.py     # Aggregation and pivot tools
+        ├── audit.py         # Audit analytics: Benford, sampling, gaps, stratify, outliers, aging
+        └── documentation.py # Comment and Container (visual only)
 ```
 
 ---
