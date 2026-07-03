@@ -26,7 +26,8 @@ claudecode_pydataflow/        # repo root
 ├── tests/                     # pytest suite (outside the package)
 └── pydataflow/                # The installable package (python -m pydataflow)
     ├── __init__.py            # Package marker + __version__
-    ├── __main__.py            # Entry point — main() boots FlowApp (GUI imported lazily)
+    ├── __main__.py            # `python -m pydataflow` shim → cli.main()
+    ├── cli.py                 # argparse dispatch: GUI (default) / run / export — tkinter-free
     ├── app.py                 # FlowApp class: orchestrator (window, palette, props, project I/O)
     ├── canvas_controller.py   # CanvasController: click/drag/wire, zoom/pan, view framing
     ├── engine.py              # Topological sort + execute_flow()
@@ -157,10 +158,20 @@ cannot be resized smaller than it.
 ## How to run
 
 ```bash
-python -m pydataflow        # or, after `pip install -e .`:  pydataflow
+python -m pydataflow        # launch the GUI (or, after `pip install -e .`:  pydataflow)
 ```
 
-`python main.py` also works from a source checkout (thin shim → `pydataflow.__main__:main`).
+`python main.py` also works from a source checkout (thin shim → `pydataflow.cli:main`).
+
+### Headless CLI
+
+The same entry point runs saved pipelines without a display — no tkinter is
+imported on these paths, so they work in CI / cron:
+
+```bash
+pydataflow run pipeline.json [--quiet]     # execute; exit non-zero if any node errored
+pydataflow export pipeline.json -o out.py  # emit a standalone pandas script (omit -o → stdout)
+```
 
 ## How to test
 

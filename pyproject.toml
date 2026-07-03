@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.scripts]
-pydataflow = "pydataflow.__main__:main"
+pydataflow = "pydataflow.cli:main"
 
 [project.optional-dependencies]
 dev = [

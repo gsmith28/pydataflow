@@ -17,6 +17,19 @@ python main.py
 
 That's it. No install step needed — run from source.
 
+### Run a saved pipeline headlessly
+
+Installing the package (`pip install -e .`) adds a `pydataflow` command that can
+re-run a saved pipeline with no display attached — handy for scheduled jobs or
+CI. These paths never import tkinter:
+
+```bash
+pydataflow run pipeline.json [--quiet]      # execute; exits non-zero if any node errored
+pydataflow export pipeline.json -o out.py   # emit a standalone pandas script (omit -o → stdout)
+```
+
+`python -m pydataflow` (no arguments) launches the GUI, same as `python main.py`.
+
 ---
 
 ## What it does
