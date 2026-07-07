@@ -1,6 +1,6 @@
-# PyDataFlow — AI Context
+# CLAUDE.md
 
-This file gives an AI assistant everything it needs to work on this codebase cold.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ---
 
@@ -18,11 +18,14 @@ A **local desktop data pipeline builder** written in Python. The user drags tool
 ## Repository layout
 
 ```
-claudecode_pydataflow/        # repo root
-├── main.py                    # Thin launcher shim → pydataflow.__main__:main
+pydataflow/                    # repo root
+├── main.py                    # Thin launcher shim → pydataflow.cli:main
 ├── pyproject.toml             # Deps + packaging (setuptools), ruff, pytest, coverage
 ├── README.md                  # Developer quickstart + architecture
 ├── ROADMAP.md                 # Planned enhancements
+├── PRODUCT_OVERVIEW.md        # Product positioning / feature narrative (non-technical)
+├── NEXT_SESSION.md            # Handoff notes: the next planned refactor (ViewState extraction)
+├── .github/workflows/ci.yml   # CI: ruff check + pytest on push/PR to main
 ├── tests/                     # pytest suite (outside the package)
 └── pydataflow/                # The installable package (python -m pydataflow)
     ├── __init__.py            # Package marker + __version__
@@ -97,6 +100,13 @@ class BaseTool:
     # connected_outs: which output ports are actually wired (None = all).
 ```
 
+### Adding a new tool
+
+1. Subclass `BaseTool` (plus `ConfigWidgets` if it has config UI) in the right `nodes/` file.
+2. Register it in `nodes/__init__.py` — add the import and an instance to the `_tools` list.
+3. Add its colour to `TOOL_COLORS` and its palette entry to `CATEGORIES`, both in `constants.py`.
+4. Cover `execute` (and `to_code` if non-trivial) in `tests/test_nodes.py` / `tests/test_export.py` — these run headlessly, so they carry the CI coverage.
+
 ### Param storage
 
 `node.params` is a plain `dict[str, Any]`. Keys are set by `build_config()` widget helpers. Common keys you'll see:
@@ -108,6 +118,7 @@ class BaseTool:
 - `group_cols` — list of column names (GroupBy)
 - `aggs` — list of `{"column": str, "func": str, "alias": str}` (GroupBy)
 - `_w`, `_h` — width/height in world units (Container only)
+- `_children` — owned node ids (Container only)
 
 ### Execution flow
 
@@ -142,7 +153,8 @@ The canvas has two spaces:
 `renderer.py` uses `app.zoom`, `app.pan_x`, `app.pan_y` for all transforms. Interaction
 state (zoom, pan, drag, wire, resize) lives on `FlowApp` so the renderer can read it
 directly each frame; `canvas_controller.py` holds the event-handling *methods* and
-mutates that shared state.
+mutates that shared state. (`NEXT_SESSION.md` sketches the planned next step:
+gathering this shared state into an explicit `ViewState` dataclass.)
 
 ### Container membership
 
@@ -156,12 +168,19 @@ cannot be resized smaller than it.
 
 `column_inference.infer_columns(target_node_id, target_port, nodes, edges)` traces the graph upstream from a node to return a list of available column names. For CSV/Excel imports it reads file headers without loading the data. For other nodes it uses cached `node.result` if available. A `visited` set threaded through the recursion makes edit-time cycles terminate safely.
 
+### Project file format
+
+Pipelines are JSON with a top-level `"version"` field; `FORMAT_VERSION` (currently 3)
+lives in `project_io.py` and is bumped when the schema changes. `load_project()`
+rejects files from a newer version and validates node kinds against the registry.
+
 ---
 
 ## Things NOT to do
 
 - **Do not add pip dependencies** beyond what's in `pyproject.toml` without updating it — PyDataFlow is deliberately "just Python": stdlib tkinter + pandas + openpyxl.
 - **Keep imports package-absolute** — a module inside `pydataflow/` imports its siblings as `from pydataflow.<mod> import …`, never bare `from <mod> import …`. Bare imports only resolve by accident in some run modes and break in others.
+- **Don't import tkinter at module scope** anywhere the headless paths touch (`cli.py`, `engine.py`, `project_io.py`, `export_script.py`, `history.py`, `nodes/base.py`, tool `execute`/`to_code`) — `tests/test_headless.py` will fail the build.
 
 ---
 
@@ -186,10 +205,19 @@ pydataflow export pipeline.json -o out.py  # emit a standalone pandas script (om
 ## How to test
 
 ```bash
+pip install -e ".[dev]"                   # pytest, pytest-cov, ruff
 pytest                                    # run all tests
-pytest tests/test_engine.py -v           # specific file
-pytest --cov --cov-report=term-missing   # with coverage
+pytest tests/test_engine.py -v            # specific file
+pytest tests/test_engine.py::test_name    # single test
+pytest --cov --cov-report=term-missing    # with coverage
 ```
+
+GUI integration tests (`test_multiselect.py`, `test_close_guard.py`, `test_history.py`, …)
+share **one session-scoped `FlowApp`** via the `flowapp` fixture in `conftest.py` —
+creating multiple Tk roots in one process is flaky, so the fixture resets one shared
+app between tests instead. These tests **skip automatically when tkinter can't
+initialise** (no display), which is the case in CI — so engine/nodes/CLI behaviour
+must be covered by the headless tests, not only exercised through the GUI ones.
 
 ## How to lint
 
@@ -198,10 +226,17 @@ ruff check .
 ruff format .
 ```
 
+## CI
+
+`.github/workflows/ci.yml` runs on every push / PR to `main`: Python 3.12,
+`pip install -e ".[dev]"`, then `ruff check .` and `pytest --tb=short`.
+CI has no display, so the GUI-fixture tests skip there (see above).
+
 ---
 
 ## Current known gaps
 
 - `app.py` still owns several concerns (palette/properties UI, project I/O, logging,
   preview). Canvas interaction was extracted to `canvas_controller.py`; further splits
-  (e.g. project I/O) are possible but not yet done.
+  are possible but not yet done — `NEXT_SESSION.md` describes the next planned one
+  (extract view/interaction state into a `ViewState` dataclass).
